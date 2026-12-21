@@ -3,60 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="家庭影视入口" />
-  <title>家庭影视入口</title>
+  <meta name="description" content="家庭影视导航" />
+  <title>家庭影视导航</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="site-header">
-    <div class="brand"><span class="brand-mark">▶</span><span>家庭影视入口</span></div>
+    <div class="brand"><span class="brand-mark">▶</span><span>家庭影视</span></div>
+    <span class="today" id="today"></span>
   </header>
 
-  <main class="container">
-    <section class="welcome">
-      <p class="eyebrow">欢迎回来</p>
-      <h1>选择想看的内容</h1>
-      <p class="hint">点击节目卡片即可打开对应的正版观看页面。</p>
+  <main class="layout">
+    <aside class="sidebar">
+      <p class="side-title">浏览</p>
+      <nav class="side-nav" aria-label="节目分类">
+        <button class="category active" data-category="china" type="button">中国戏</button>
+        <button class="category" data-category="korea" type="button">韩国戏</button>
+        <button class="category" data-category="hongkong" type="button">香港戏</button>
+      </nav>
+      <div class="side-bottom"><button id="adminButton" class="manage-button" type="button">管理节目</button></div>
+    </aside>
+
+    <section class="content">
+      <div class="search-row"><input id="searchInput" type="search" placeholder="搜索节目名称" aria-label="搜索节目名称"><span id="countLabel"></span></div>
+      <div class="section-heading"><h1 id="categoryTitle">中国戏</h1><span>按添加日期排列</span></div>
+      <section id="cards" class="cards" aria-live="polite"></section>
+      <p id="emptyState" class="empty hidden">这个分类暂时没有节目。</p>
     </section>
-
-    <nav class="tabs" aria-label="节目分类">
-      <button class="tab active" data-category="china" type="button">中国戏</button>
-      <button class="tab" data-category="korea" type="button">韩国戏</button>
-      <button class="tab" data-category="hongkong" type="button">香港戏</button>
-    </nav>
-
-    <section id="cards" class="cards" aria-live="polite"></section>
-    <p id="emptyState" class="empty hidden">这个分类暂时还没有节目。</p>
   </main>
 
-  <footer class="site-footer">仅用于整理家庭成员已订阅或获授权的网站入口。<br><button id="adminButton" class="admin-link" type="button">管理节目</button></footer>
-
   <dialog id="adminDialog" class="admin-dialog">
-    <form method="dialog" id="adminForm">
-      <div class="dialog-heading">
-        <div><p class="eyebrow">内容管理</p><h2>添加或编辑节目</h2></div>
-        <button class="icon-button" value="cancel" aria-label="关闭">×</button>
-      </div>
-      <p class="admin-note">节目保存在 Supabase 数据库中，登录后可从任何设备管理。输入网址后点击“自动读取标题和缩略图”；如果网站阻挡读取或没有公开缩略图，可以修改结果或手动填写。</p>
-      <section id="loginPanel">
-        <h3>管理员登录</h3><p class="admin-note">输入管理员邮箱，我们会发送一次性登录链接，不需要在网页中保存密码。</p>
-        <div id="loginForm"><label>管理员邮箱<input id="emailInput" type="email" required placeholder="你的邮箱地址" /></label><button class="primary" id="loginButton" type="button">发送登录链接</button><p id="loginStatus" class="hint"></p></div>
-      </section>
-      <section id="adminContent" class="hidden">
-      <p class="hint">当前账号：<span id="userEmail"></span>　<button class="delete" id="logoutButton" type="button">退出登录</button></p>
-      <label>节目名称<input id="titleInput" required maxlength="80" placeholder="输入网址后可自动读取" /></label>
+    <div class="dialog-heading"><div><p class="eyebrow">内容管理</p><h2>管理节目</h2></div><button class="icon-button" id="closeAdmin" type="button" aria-label="关闭">×</button></div>
+    <p class="admin-note">添加网址后可以尝试自动读取标题和缩略图。不同网站的页面结构不同，读取不到时直接填写即可。拖动下方节目可以调整显示顺序。</p>
+    <form id="adminForm">
+      <label>节目名称<input id="titleInput" required maxlength="100" placeholder="例如：小城良方"></label>
       <label>分类<select id="categoryInput"><option value="china">中国戏</option><option value="korea">韩国戏</option><option value="hongkong">香港戏</option></select></label>
-      <label>观看网址<input id="urlInput" type="url" required placeholder="https://..." /><button class="secondary fetch-button" id="fetchButton" type="button">自动读取标题和缩略图</button></label>
+      <label>观看网址<input id="urlInput" type="url" required placeholder="https://..."><button class="secondary fetch-button" id="fetchButton" type="button">自动读取标题和缩略图</button></label>
       <p id="metadataStatus" class="hint"></p>
-      <label>缩略图网址（可选）<input id="imageInput" type="url" placeholder="自动读取失败时可手动输入" /></label>
-      <div class="form-actions"><button class="secondary" id="resetButton" type="button">清空表单</button><button class="primary" id="saveButton" type="submit">保存节目</button></div>
-      <hr />
-      <button class="danger" id="clearButton" type="button">删除全部节目</button>
-      <div id="manageList" class="manage-list"></div>
-      </section>
+      <label>缩略图网址<input id="imageInput" type="url" placeholder="可以留空，使用默认图片"></label>
+      <div class="form-actions"><button class="secondary" id="resetButton" type="button">清空</button><button class="primary" id="saveButton" type="submit">保存节目</button></div>
     </form>
+    <hr><div id="manageList" class="manage-list"></div>
   </dialog>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
