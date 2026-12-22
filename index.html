@@ -26,7 +26,8 @@
 
     <section class="content">
       <div class="search-row"><input id="searchInput" type="search" placeholder="搜索节目名称" aria-label="搜索节目名称"><span id="countLabel"></span></div>
-      <div class="section-heading"><h1 id="categoryTitle">中国戏</h1><span>拖动节目卡片可调整顺序</span></div>
+      <div id="reorderBanner" class="reorder-banner hidden" role="status"><strong>正在调整首页顺序</strong><span>拖动节目卡片，完成后点击“完成排序”。</span><div class="reorder-actions"><button id="finishReorder" class="primary" type="button">完成排序</button><button id="cancelReorder" class="secondary" type="button">取消排序</button></div></div>
+      <div class="section-heading"><h1 id="categoryTitle">中国戏</h1><span>按月份浏览</span></div>
       <div id="cards" aria-live="polite"></div>
       <p id="emptyState" class="empty hidden">这个分类暂时没有节目。</p>
     </section>
@@ -34,16 +35,17 @@
 
   <dialog id="adminDialog" class="admin-dialog">
     <div class="dialog-heading"><div><p class="eyebrow">内容管理</p><h2>管理节目</h2></div><button class="icon-button" id="closeAdmin" type="button" aria-label="关闭">×</button></div>
-    <p class="admin-note">不需要登录。添加网址后可以尝试自动读取标题和缩略图；读取不到时直接填写即可。日期决定节目显示在哪个月份，首页或下方列表都可以拖动排序。</p>
+    <p class="admin-note">不需要登录。添加网址后可以尝试自动读取标题和缩略图；读取不到时直接填写即可。日期决定节目显示在哪个月份。需要调整首页顺序时，请点击下方按钮进入排序模式。</p>
     <form id="adminForm">
-      <label>节目名称<input id="titleInput" required maxlength="100" placeholder="例如：小城良方"></label>
+      <label>节目名称<input id="titleInput" maxlength="100" placeholder="输入网址后可自动填写"></label>
       <label>分类<select id="categoryInput"><option value="china">中国戏</option><option value="korea">韩国戏</option><option value="hongkong">香港戏</option></select></label>
       <label>节目日期<input id="dateInput" type="date" required></label>
       <label>观看网址<input id="urlInput" type="url" required placeholder="https://..."><button class="secondary fetch-button" id="fetchButton" type="button">自动读取标题和缩略图</button></label>
-      <p id="metadataStatus" class="hint"></p>
+      <p id="metadataStatus" class="hint" aria-live="polite"></p>
       <label>缩略图网址<input id="imageInput" type="url" placeholder="可以留空，海报会显示节目名称"></label>
       <div class="form-actions"><button class="secondary" id="resetButton" type="button">清空</button><button class="primary" id="saveButton" type="submit">保存节目</button></div>
     </form>
+    <div class="form-actions reorder-entry"><button id="startReorder" class="secondary" type="button">调整首页顺序</button></div>
     <hr><div id="manageList" class="manage-list"></div>
   </dialog>
   <script src="app.js"></script>
