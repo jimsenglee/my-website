@@ -5,13 +5,18 @@ const DEFAULT_SHOWS = [
   {id:"show-doctorx",title:"DoctorX：白色黑手党时代",category:"china",url:"https://haopianwang.com/vodplay/35181-1-1.html",detailUrl:"https://haopianwang.com/voddetail/35181.html",image:"https://p.lzp261211.com/upload/vod/20261010-1/241cefd350adc82909dd849f12d17af4.webp",added:"2026-12-10"},
   {id:"show-kankanya",title:"此刻的生活",category:"china",url:"https://www.kankanya.me/play/Pamhhk-1-1.html",detailUrl:"https://www.kankanya.me/detail/Pamhhk.html",image:"https://lovetvshow.co/pi/720/letE5tAM1yn4ethQZiOfmW/Cmh0dHBzOi8vaW1nLmR5dHQtdHVwaWFuLmNvbS91cGxvYWQvdm9kLzIwMjYxMjAzLTEvZTRlYTg1MWUxMmVhZWMyMGE2NWExMDhhNWNiMjIyMWQud2VicApoZDE.webp",added:"2026-12-20"},
   {id:"show-kanmovie",title:"拾遗",category:"china",url:"https://www.kanmovie.com/video/www.ryzyw.com~93292?from=0&ep=1&mode=auto&line",detailUrl:"https://www.kanmovie.com/detail/www.ryzyw.com~93292",image:"https://www.kanmovie.com/api/image?url=https%3A%2F%2Fpic.ry-pic.com%2Fupload%2Fvod%2F20261220-1%2F9ddef52e9e8413b36a13b10f594a5683.jpg&w=480&ref=https%3A%2F%2Fwww.ryzyw.com%2F",added:"2026-12-15"},
-  {id:"show-dduo",title:"唐朝诡事录之长安",category:"china",url:"https://dduotv01.top/play/86255#sid=BBA&nid=1",image:"https://pic8.iqiyipic.com/image/20251106/fb/43/a_100594050_m_601_m5_560_760.jpg",added:"2026-11-12"}
+  {id:"show-dduo",title:"唐朝诡事录之长安",category:"china",url:"https://dduotv01.top/play/86255#sid=BBA&nid=1",image:"https://pic8.iqiyipic.com/image/20251106/fb/43/a_100594050_m_601_m5_560_760.jpg",added:"2026-11-12"},
+  {id:"show-kanmovie-243400",title:"大小姐，请出马",category:"china",url:"https://www.kanmovie.com/video/xinlangapi.com~243400?from=0&ep=1&mode=auto&line=%5B%22xinlangapi.com%22%2C243400%2C%22xlyun%22%5D",detailUrl:"https://www.kanmovie.com/detail/xinlangapi.com~243400",image:"https://www.kanmovie.com/api/image?url=https%3A%2F%2Fxl.xltupian.com%2Fcover%2F9011e2602f1475135ddedb72daf6049d.jpg&w=960",added:"2026-12-23"},
+  {id:"show-jisuzhuiju-578",title:"交锋",category:"china",url:"https://jisuzhuiju.com/vodplay/578-qq-10.html",detailUrl:"https://jisuzhuiju.com/detail/578.html",image:"https://vcover-vt-pic.puui.qpic.cn/vcover_vt_pic/0/mzc00200jtsx0ds1767925678519/0",added:"2026-12-23"}
 ];
 const KNOWN_URLS = [
   {pattern:/^https?:\/\/(?:www\.)?haopianwang\.com\/(?:vodplay|voddetail)\/35181(?:-\d+-\d+)?\.html(?:[?#].*)?$/i,show:DEFAULT_SHOWS[0]},
   {pattern:/^https?:\/\/(?:www\.)?dduotv01\.top\/(?:play|detail)\/86255(?:[/?#]|$)/i,show:DEFAULT_SHOWS[3]},
   {pattern:/^https?:\/\/(?:www\.)?kankanya\.me\/(?:play|detail)\/(?:Pamhhk|xMmh)(?:-\d+-\d+)?(?:\.html)?(?:[?#].*)?$/i,show:DEFAULT_SHOWS[1]},
-  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/www\.ryzyw\.com~93292(?:$|[?#])/i,show:DEFAULT_SHOWS[2]}
+  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/www\.ryzyw\.com~93292(?:$|[?#])/i,show:DEFAULT_SHOWS[2]},
+  {pattern:/^https?:\/\/(?:www\.)?jisuzhuiju\.com\/(?:vodplay|detail)\/578(?:-[^/]+)?(?:\.html)?(?:[?#].*)?$/i,show:DEFAULT_SHOWS[5]},
+  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/xinlangapi\.com~243400(?:$|[?#])/i,show:DEFAULT_SHOWS[4]},
+  {pattern:/^https?:\/\/(?:www\.)?jisuzhuiju\.com\/detail\/578\.html(?:[?#].*)?$/i,show:DEFAULT_SHOWS[5]}
 ];
 const LEGACY_IDS={"show-1":"show-doctorx","show-3":"show-kankanya","show-5":"show-kanmovie","show-2":"show-dduo"};
 const LEGACY_DEFAULTS={
@@ -72,10 +77,11 @@ function migrateLegacy(saved){
     migrated.push(item);
   }
   for(const seed of DEFAULT_SHOWS){
-    const item=migrated.find(show=>show.id===seed.id||show.url===seed.url);
-    if(!item){migrated.push(clone(seed));continue;}
-    if(!item.image)item.image=seed.image;
-    if(!item.detailUrl&&seed.detailUrl)item.detailUrl=seed.detailUrl;
+    const match=migrated.find(show=>show.id===seed.id||show.url===seed.url||show.detailUrl===seed.detailUrl);
+    if(!match){migrated.push(clone(seed));continue;}
+    if(!match.image)match.image=seed.image;
+    if(!match.detailUrl&&seed.detailUrl)match.detailUrl=seed.detailUrl;
+    if(!match.title)match.title=seed.title;
   }
   localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
   return migrated;
@@ -83,15 +89,35 @@ function migrateLegacy(saved){
 function loadShows(){
   try{
     const current=JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(Array.isArray(current))return current.filter(item=>{
-      if(item.url==="https://tv.lxyy.club/#detail")return false;
-      return !(item.id==="show-2"&&item.title==="什么意思夫妇"&&item.category==="china"&&item.url===LEGACY_DEFAULTS["show-2"].url&&["2026-12-21","2026-11-12"].includes(validDate(item.added))&&["",LEGACY_DEFAULTS["show-2"].images[0]].includes(item.image||""));
-    }).map(item=>({...item,added:validDate(item.added)}));
+    if(Array.isArray(current)){
+      const cleaned=current.filter(item=>{
+        if(item.url==="https://tv.lxyy.club/#detail")return false;
+        return !(item.id==="show-2"&&item.title==="什么意思夫妇"&&item.category==="china"&&item.url===LEGACY_DEFAULTS["show-2"].url&&["2026-12-21","2026-11-12"].includes(validDate(item.added))&&["",LEGACY_DEFAULTS["show-2"].images[0]].includes(item.image||""));
+      }).map(item=>({...item,added:validDate(item.added)}));
+      for(const seed of DEFAULT_SHOWS){
+        const existing=cleaned.find(item=>item.id===seed.id||item.url===seed.url||item.detailUrl===seed.detailUrl||resolveKnownUrl(item.url)?.id===seed.id);
+        if(!existing)cleaned.push(clone(seed));
+        else {if(!existing.title)existing.title=seed.title;if(!existing.image)existing.image=seed.image;if(!existing.detailUrl&&seed.detailUrl)existing.detailUrl=seed.detailUrl;}
+      }
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(cleaned));return cleaned;
+    }
     for(const key of LEGACY_STORAGE_KEYS){const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))return migrateLegacy(saved);}
   }catch(error){console.warn("无法读取已保存的节目资料",error);}
   const initial=clone(DEFAULT_SHOWS);localStorage.setItem(STORAGE_KEY,JSON.stringify(initial));return initial;
 }
 function resolveKnownUrl(value){try{const url=new URL(value);return KNOWN_URLS.find(item=>item.pattern.test(url.href))?.show||null;}catch{return null;}}
+function mergeDefaultShows(saved){
+  const merged=(saved||[]).filter(item=>item.url!=="https://tv.lxyy.club/#detail").map(item=>({...item,added:validDate(item.added)}));
+  for(const seed of DEFAULT_SHOWS){
+    const item=merged.find(show=>show.id===seed.id||show.url===seed.url||show.detailUrl===seed.detailUrl||resolveKnownUrl(show.url)?.id===seed.id);
+    if(!item){merged.push(clone(seed));continue;}
+    if(!item.image)item.image=seed.image;
+    if(!item.detailUrl&&seed.detailUrl)item.detailUrl=seed.detailUrl;
+    if(!item.title)item.title=seed.title;
+    if(item.id!==seed.id&&item.title===seed.title)item.id=seed.id;
+  }
+  return merged;
+}
 function normalizeImage(value,base){if(!value)return "";try{return new URL(value.replaceAll("&amp;","&"),base).href;}catch{return "";}}
 async function readHtmlMetadata(url,signal){
   const response=await fetch(url,{signal,headers:{Accept:"text/html"}});
@@ -113,13 +139,14 @@ async function fetchDduoDetails(url,signal){
 }
 function inspectImageInput(){const value=$("#imageInput").value.trim();if(!value||!supportedPageUrl(value))return;$("#urlInput").value=value;$("#imageInput").value="";lastPrefillUrl="";status("检测到这里粘贴的是节目网页，不是图片；已移到“观看网址”并开始读取。",false);prefillFromUrl(true);}
 
+function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
 function resetForm(){editingId=null;lastPrefillUrl="";prefillPromise=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。");}
 function fillForm(show){editingId=show.id;lastPrefillUrl=show.url;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image||"";$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
-function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
+function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com","jisuzhuiju.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
 function updateUrlPreview(){
   const input=$("#urlInput").value.trim();if(!input)return;
   const known=resolveKnownUrl(input);
-  if(known){$("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;if(!editingId)$("#dateInput").value=known.added;status(`已识别“${known.title}”，标题和海报已填入。保存时使用播放器网址。`);return;}
+  if(known){$("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;if(!editingId)$("#dateInput").value=known.added;status(`已识别“${known.title}”，标题和海报已填入。`);return;}
   let valid=false;try{const u=new URL(input);valid=["http:","https:"].includes(u.protocol);}catch{}
   if(valid)status("网址已保留。正在等待读取；点击按钮可立即重试。读取失败时不会覆盖您已填写的名称或海报。");
 }
@@ -130,6 +157,7 @@ function playerUrlForPage(url,known){
   if(/(^|\.)dduotv01\.top$/i.test(url.hostname))return `https://dduotv01.top/play/${id}#sid=BBA&nid=1`;
   if(/(^|\.)kankanya\.me$/i.test(url.hostname))return `https://www.kankanya.me/play/${id}-1-1.html`;
   if(/(^|\.)kanmovie\.com$/i.test(url.hostname))return `https://www.kanmovie.com/video/${id}?from=0&ep=1&mode=auto&line`;
+  if(/(^|\.)jisuzhuiju\.com$/i.test(url.hostname))return `https://jisuzhuiju.com/vodplay/${id}-qq-10.html`;
   return known?.url||url.href;
 }
 async function readThroughPublicProxy(url,signal){
@@ -182,13 +210,15 @@ async function prefillFromUrl(force=false){
       if(!metadata.title&&!metadata.image)try{metadata=await readThroughPublicProxy(url.href,controller.signal);}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
       if(!metadata.title&&!metadata.image)try{const serviceUrl=`https://api.microlink.io/?url=${encodeURIComponent(url.href)}&data.title=true&data.image.url=true`;const response=await fetch(serviceUrl,{signal:controller.signal});if(!response.ok)throw new Error(`Microlink HTTP ${response.status}`);const result=await response.json();if(result.status!=="success")throw new Error(result.message||"Microlink 未返回资料");metadata={title:result.data?.title||"",image:normalizeImage(result.data?.image?.url,url.href),source:"Microlink"};}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
       if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
-      if($("#urlInput").value.trim()!==input){status("观看网址已更改，旧读取结果已忽略。正在等待新网址的结果。");return false;}
+      const expectedInput=/\/(?:detail|voddetail)\//i.test(url.pathname)?playerUrlForPage(url,known):input;
+      if($("#urlInput").value.trim()!==expectedInput){status("观看网址已更改，旧读取结果已忽略。正在等待新网址的结果。",true);return false;}
       const currentTitle=$("#titleInput").value.trim();const currentImage=$("#imageInput").value.trim();
-      const title=metadata.title?(currentTitle===lastAutoTitle||!currentTitle||currentTitle===categoryFallback($("#categoryInput").value)?metadata.title:currentTitle):(currentTitle||categoryFallback($("#categoryInput").value));
+      const fallback=categoryFallback($("#categoryInput").value);
+      const title=metadata.title?(currentTitle===lastAutoTitle||!currentTitle||currentTitle.startsWith(`${categoryNames[$("#categoryInput").value]} `)?metadata.title:currentTitle):(currentTitle||fallback);
       const image=metadata.image?(currentImage===lastAutoImage||!currentImage?metadata.image:currentImage):currentImage;
       $("#titleInput").value=title;$("#imageInput").value=image;lastAutoTitle=metadata.title||"";lastAutoImage=metadata.image||"";
       if(metadata.title&&metadata.image)status(`成功：已从${metadata.source||"公开页面"}读取标题和海报。`);
-      else if(metadata.title)status(`部分成功：已读取标题；没有取得海报，海报将显示节目名称。`);
+      else if(metadata.title)status("部分成功：已读取标题；没有取得海报，海报将显示节目名称。",true);
       else if(metadata.image)status(`部分成功：已读取海报；名称使用“${title}”。`);
       else status(`未能从公开页面取得资料（${errors.slice(0,2).join("；")||"页面未提供元数据"}）。网址已保留；名称为“${title}”，海报${image?"保留已有图片":"显示节目名称"}。`,true);
       return Boolean(metadata.title||metadata.image);
@@ -197,6 +227,8 @@ async function prefillFromUrl(force=false){
   })();return prefillPromise;
 }
 
+function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();}}
+document.querySelectorAll(".header-tab").forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
 function cardMarkup(show){
   const title=show.title||categoryFallback(show.category);const image=show.image?`<img class="show-image" src="${escapeHtml(show.image)}" alt="" loading="lazy">`:"";
   return `<article class="show-card${reorderMode?" reorder-card":""}" data-id="${escapeHtml(show.id)}" data-open="${escapeHtml(show.url)}"${reorderMode?' draggable="true"':''} tabindex="0" role="link" aria-label="打开 ${escapeHtml(title)}"><div class="poster">${image}<div class="poster-fallback"><span>${escapeHtml(title)}</span></div></div><div class="show-body"><h3>${escapeHtml(title)}</h3></div></article>`;
@@ -220,7 +252,7 @@ function renderAudit(){
   const recent=watchAudit.slice().reverse().slice(0,100);
   $("#auditEvents").innerHTML=recent.length?recent.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join(""):"<p class='hint'>还没有观看记录。</p>";
 }
-function openAdmin(){$("#adminDialog").showModal();renderManageList();}
+function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();}
 function startReorder(){orderBeforeReorder=clone(shows);reorderMode=true;$("#adminDialog").close();render();}
 function finishReorder(){orderBeforeReorder=null;reorderMode=false;saveShows();render();}
 function cancelReorder(){if(orderBeforeReorder)shows=orderBeforeReorder;orderBeforeReorder=null;reorderMode=false;render();}
@@ -245,7 +277,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",event=>{const card=event.target.closest("[data-open]");if(card&&!reorderMode&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openShowCard(card);}});
 
 $("#adminButton").addEventListener("click",openAdmin);$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
-$("#toggleAudit").addEventListener("click",()=>{const panel=$("#auditPanel");const willOpen=panel.classList.contains("hidden");panel.classList.toggle("hidden",!willOpen);$("#toggleAudit").setAttribute("aria-expanded",String(willOpen));$("#toggleAudit").textContent=willOpen?"隐藏观看记录":"查看观看记录";if(willOpen)renderAudit();});
+$("#toggleAudit").addEventListener("click",()=>showView("history"));
 $("#clearAudit").addEventListener("click",async()=>{if(!confirm(currentUser?"确定清除此账号在所有设备上的观看记录吗？节目本身不会删除。":"确定清除本机的观看记录吗？节目本身不会删除。"))return;if(currentUser&&supabaseClient){const {error}=await supabaseClient.from("watch_history").delete().eq("user_id",currentUser.id);if(error){setAuditStatus(`清除失败：${error.message}`,true);return;}}watchAudit=[];saveAudit();renderAudit();});
 $("#startReorder").addEventListener("click",startReorder);$("#finishReorder").addEventListener("click",finishReorder);$("#cancelReorder").addEventListener("click",cancelReorder);
 $("#fetchButton").addEventListener("click",()=>prefillFromUrl(true));
@@ -257,7 +289,7 @@ $("#titleInput").addEventListener("input",()=>{if($("#titleInput").value.trim()!
 $("#imageInput").addEventListener("input",()=>{if($("#imageInput").value.trim()!==lastAutoImage)lastAutoImage="";inspectImageInput();});
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
-$("#adminForm").addEventListener("submit",event=>{event.preventDefault();const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url:$("#urlInput").value.trim(),image:$("#imageInput").value.trim()};if(!data.url)return;if(editingId)shows=shows.map(show=>show.id===editingId?{...show,...data}:show);else shows.push({id:`show-${Date.now()}`,...data});saveShows();render();resetForm();});
+$("#adminForm").addEventListener("submit",event=>{event.preventDefault();const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};if(!data.url)return;const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url||(known&&show.id===known.id));if(existing)shows=shows.map(show=>show.id===existing.id?{...show,...data,id:show.id,detailUrl:known?.detailUrl||show.detailUrl}:show);else shows.push({id:`show-${Date.now()}`,...data,detailUrl:known?.detailUrl||""});saveShows();render();resetForm();});
 
 function setAuditStatus(message,isError=false){const status=$("#auditAuthStatus");if(status){status.textContent=message;status.classList.toggle("error",isError);}}
 function updateAuditAccount(){const configured=supabaseReady;$("#auditAuth").classList.toggle("hidden",false);$("#auditAuthForm").classList.toggle("hidden",!configured||Boolean(currentUser));$("#auditAuth").querySelector(".audit-auth > .hint").textContent=configured?"登录个人账号后，观看记录会在您的设备间自动同步；不同账号的记录彼此独立。":"请先配置 Supabase 项目网址和公开 anon key，并在 Supabase SQL Editor 执行 supabase-schema.sql 中的观看记录设置。";$("#auditAccount").classList.toggle("hidden",!currentUser);$("#auditUserEmail").textContent=currentUser?.email||"";$("#auditSignIn").disabled=!configured;$("#auditSignUp").disabled=!configured;}
