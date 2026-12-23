@@ -34,6 +34,8 @@ let currentUser=null;
 let cloudShowSnapshot=new Map();
 let showsSyncPromise=null;
 let watchAudit=loadAudit();
+let auditPage=1;
+let auditPageSize=20;
 let currentCategory="china";
 let editingId=null;
 let draggedId=null;
@@ -252,7 +254,7 @@ async function prefillFromUrl(force=false){
   })();return prefillPromise;
 }
 
-function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();}}
+function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();}else{$("#auditPanel").classList.add("hidden");$("#adminDialog").appendChild($("#auditPanel"));}}
 document.querySelectorAll(".header-tab").forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
 function cardMarkup(show){
   const title=show.title||categoryFallback(show.category);const image=show.image?`<img class="show-image" src="${escapeHtml(show.image)}" alt="" loading="lazy">`:"";
@@ -273,9 +275,19 @@ function renderManageList(){
 }
 function renderAudit(){
   const counts=new Map();for(const event of watchAudit)counts.set(event.showId,(counts.get(event.showId)||0)+1);
-  $("#auditSummary").innerHTML=shows.length?shows.map(show=>`<div class="audit-summary-row"><span>${escapeHtml(show.title)}</span><strong>${counts.get(show.id)||0} 次</strong></div>`).join(""):"";
-  const recent=watchAudit.slice().reverse().slice(0,100);
-  $("#auditEvents").innerHTML=recent.length?recent.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join(""):"<p class='hint'>还没有观看记录。</p>";
+  const showsWithHistory=shows.filter(show=>counts.has(show.id));
+  const total=watchAudit.length;
+  const pageCount=Math.max(1,Math.ceil(total/auditPageSize));
+  auditPage=Math.min(Math.max(1,auditPage),pageCount);
+  const recent=watchAudit.slice().sort((a,b)=>new Date(b.watchedAt)-new Date(a.watchedAt));
+  const start=(auditPage-1)*auditPageSize;
+  const pageEvents=recent.slice(start,start+auditPageSize);
+  $("#auditSummary").innerHTML=showsWithHistory.length?`<div class="audit-summary-heading"><h2>观看概况</h2><span>${showsWithHistory.length} 部节目 · ${total} 次记录</span></div><div class="audit-summary-list">${showsWithHistory.map(show=>`<div class="audit-summary-row"><span>${escapeHtml(show.title)}</span><strong>${counts.get(show.id)} 次</strong></div>`).join("")}</div>`:"";
+  $("#auditEvents").innerHTML=pageEvents.length?`<div class="audit-events-heading"><h2>最近观看</h2><label>每页显示 <select id="auditPageSize" aria-label="每页显示记录数"><option value="10"${auditPageSize===10?" selected":""}>10</option><option value="20"${auditPageSize===20?" selected":""}>20</option><option value="50"${auditPageSize===50?" selected":""}>50</option></select> 条</label></div><div class="audit-event-list">${pageEvents.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join("")}</div><div class="audit-pagination"><span>第 ${auditPage} / ${pageCount} 页 · 共 ${total} 条</span><div><button class="secondary" id="auditPrevious" type="button"${auditPage<=1?" disabled":""}>上一页</button><button class="secondary" id="auditNext" type="button"${auditPage>=pageCount?" disabled":""}>下一页</button></div></div>`:total?"":"<div class="audit-empty"><h2>还没有观看记录</h2><p>打开节目卡片后，观看记录会显示在这里。</p></div>";
+  $("#auditEvents").querySelector("#auditPrevious")?.addEventListener("click",()=>{auditPage--;renderAudit();});
+  $("#auditEvents").querySelector("#auditNext")?.addEventListener("click",()=>{auditPage++;renderAudit();});
+  $("#auditEvents").querySelector("#auditPageSize")?.addEventListener("change",event=>{auditPageSize=Number(event.target.value);auditPage=1;renderAudit();});
+  $("#clearAudit").classList.toggle("hidden",!total);
 }
 function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();if(!hasAdminAccess())setAdminStatus(supabaseReady?"请使用管理员账号登录后再添加、修改或删除节目。":"Supabase 尚未连接，无法登录节目管理员。",!supabaseReady);}
 function startReorder(){if(!hasAdminAccess()){setAdminStatus("请先登录管理员账号再调整节目顺序。",true);return;}orderBeforeReorder=clone(shows);reorderMode=true;$("#adminDialog").close();render();}
