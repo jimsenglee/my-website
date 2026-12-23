@@ -340,6 +340,6 @@ if(supabaseClient){
   supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error))).subscribe();
   syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败，当前显示此设备保存的节目：${error.message}`,true);});
 }
-updateAuditAccount();updateAdminAccess();
+updateAdminAccess();
 
 resetForm();render();
