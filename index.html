@@ -6,6 +6,8 @@
   <meta name="description" content="家庭影视导航" />
   <title>家庭影视导航</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header class="site-header">
@@ -37,15 +39,16 @@
     <div class="dialog-heading"><div><p class="eyebrow">内容管理</p><h2>管理节目</h2></div><button class="icon-button" id="closeAdmin" type="button" aria-label="关闭">×</button></div>
     <p class="admin-note">不需要登录。添加网址后可以尝试自动读取标题和缩略图；读取不到时直接填写即可。日期决定节目显示在哪个月份。需要调整首页顺序时，请点击下方按钮进入排序模式。</p>
     <form id="adminForm">
-      <label>节目名称<input id="titleInput" maxlength="100" placeholder="输入网址后可自动填写"></label>
+      <label>观看网址<input id="urlInput" type="url" required placeholder="先粘贴节目播放页或详情页网址"><button class="secondary fetch-button" id="fetchButton" type="button">读取节目名称和海报</button></label>
+      <p id="metadataStatus" class="hint" role="status" aria-live="polite">粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。</p>
+      <label>节目名称<input id="titleInput" maxlength="100" placeholder="读取不到时可手动填写"></label>
       <label>分类<select id="categoryInput"><option value="china">中国戏</option><option value="korea">韩国戏</option><option value="hongkong">香港戏</option></select></label>
       <label>节目日期<input id="dateInput" type="date" required></label>
-      <label>观看网址<input id="urlInput" type="url" required placeholder="https://..."><button class="secondary fetch-button" id="fetchButton" type="button">自动读取标题和缩略图</button></label>
-      <p id="metadataStatus" class="hint" aria-live="polite"></p>
-      <label>缩略图网址<input id="imageInput" type="url" placeholder="可以留空，海报会显示节目名称"></label>
+      <details class="advanced-fields"><summary>高级选项（可选）：手动海报网址</summary><label>海报图片网址<input id="imageInput" type="url" placeholder="留空时海报显示节目名称"></label></details>
       <div class="form-actions"><button class="secondary" id="resetButton" type="button">清空</button><button class="primary" id="saveButton" type="submit">保存节目</button></div>
     </form>
-    <div class="form-actions reorder-entry"><button id="startReorder" class="secondary" type="button">调整首页顺序</button></div>
+    <div class="form-actions reorder-entry"><button id="startReorder" class="secondary" type="button">调整首页顺序</button><button id="toggleAudit" class="secondary" type="button" aria-expanded="false">查看观看记录</button></div>
+    <section id="auditPanel" class="audit-panel hidden" aria-label="观看记录"><h3>观看记录</h3><section id="auditAuth" class="audit-auth"><p class="hint">登录个人账号后，观看记录会在您的设备间自动同步；不同账号的记录彼此独立。</p><form id="auditAuthForm"><label>个人邮箱<input id="auditEmail" type="email" autocomplete="email" required placeholder="输入您的邮箱"></label><label id="auditPasswordLabel">密码<input id="auditPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="至少 6 个字符"></label><div class="form-actions"><button id="auditSignIn" class="primary" type="submit">登录并同步</button><button id="auditSignUp" class="secondary" type="button">创建个人账号</button></div></form><p id="auditAuthStatus" class="hint" role="status" aria-live="polite"></p><div id="auditAccount" class="hidden"><p>已登录：<strong id="auditUserEmail"></strong></p><button id="auditSignOut" class="secondary" type="button">退出登录</button></div></section><p class="hint">每次打开节目卡片都会记录一次。登录时记录会同步到此个人账号，并在此账号的其他设备显示。</p><div id="auditSummary" class="audit-summary"></div><div id="auditEvents" class="audit-events"></div><button id="clearAudit" class="secondary" type="button">清除此账号的观看记录</button></section>
     <hr><div id="manageList" class="manage-list"></div>
   </dialog>
   <script src="app.js"></script>
