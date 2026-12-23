@@ -1,4 +1,4 @@
--- Shared family-TV catalogue. Anyone can browse; only the admin email can edit.
+-- Public family-TV catalogue. Anyone with the public site key can browse and manage shows.
 create table if not exists public.shows (
   id text primary key,
   title text not null,
@@ -16,35 +16,11 @@ alter table public.shows add column if not exists added date not null default cu
 alter table public.shows add column if not exists sort_order integer not null default 0;
 alter table public.shows enable row level security;
 drop policy if exists "Anyone can view shows" on public.shows;
-create policy "Anyone can view shows" on public.shows for select using (true);
 drop policy if exists "Admin can insert shows" on public.shows;
-create policy "Admin can insert shows" on public.shows for insert to authenticated
-  with check (auth.uid() = created_by and lower(auth.jwt() ->> 'email') = 'gimsheng.lee@gmail.com');
 drop policy if exists "Admin can update shows" on public.shows;
-create policy "Admin can update shows" on public.shows for update to authenticated
-  using (lower(auth.jwt() ->> 'email') = 'gimsheng.lee@gmail.com')
-  with check (lower(auth.jwt() ->> 'email') = 'gimsheng.lee@gmail.com');
 drop policy if exists "Admin can delete shows" on public.shows;
-create policy "Admin can delete shows" on public.shows for delete to authenticated
-  using (lower(auth.jwt() ->> 'email') = 'gimsheng.lee@gmail.com');
-
--- Private per-account watch history.
-create table if not exists public.watch_history (
-  id text primary key,
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  show_id text not null,
-  title text not null,
-  category text not null check (category in ('china', 'korea', 'hongkong')),
-  watched_at timestamptz not null default now()
-);
-create index if not exists watch_history_user_watched_at_idx on public.watch_history (user_id, watched_at desc);
-alter table public.watch_history enable row level security;
-drop policy if exists "Users can view their own watch history" on public.watch_history;
-create policy "Users can view their own watch history" on public.watch_history for select to authenticated using (auth.uid() = user_id);
-drop policy if exists "Users can add to their own watch history" on public.watch_history;
-create policy "Users can add to their own watch history" on public.watch_history for insert to authenticated with check (auth.uid() = user_id);
-drop policy if exists "Users can delete their own watch history" on public.watch_history;
-create policy "Users can delete their own watch history" on public.watch_history for delete to authenticated using (auth.uid() = user_id);
+drop policy if exists "Anyone can manage shows" on public.shows;
+create policy "Anyone can manage shows" on public.shows for all to anon, authenticated using (true) with check (true);
 
 -- Publish catalogue changes to open browser tabs.
 do $$ begin
