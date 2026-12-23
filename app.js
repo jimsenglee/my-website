@@ -31,6 +31,8 @@ const AUDIT_STORAGE_KEY="family-tv-watch-audit-v1";
 const supabaseReady=Boolean(window.supabase&&window.SUPABASE_URL&&!window.SUPABASE_URL.includes("YOUR_PROJECT_REF")&&window.SUPABASE_ANON_KEY&&!window.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_"));
 const supabaseClient=supabaseReady?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
 let currentUser=null;
+let cloudShowSnapshot=new Map();
+let showsSyncPromise=null;
 let watchAudit=loadAudit();
 let currentCategory="china";
 let editingId=null;
@@ -58,6 +60,29 @@ function monthLabel(key){const [year,month]=key.split("-");return `${month} - ${
 function formatDate(value){const [year,month,day]=validDate(value).split("-");return `${year}年${month}月${day}日`;}
 function categoryFallback(category){const prefix=categoryNames[category]||"节目";const names=new Set(shows.filter(show=>show.category===category).map(show=>show.title));let number=1;while(names.has(`${prefix} ${number}`))number++;return `${prefix} ${number}`;}
 function saveShows(){localStorage.setItem(STORAGE_KEY,JSON.stringify(shows));}
+function setAdminStatus(message,isError=false){const node=$("#adminStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
+function hasAdminAccess(){return Boolean(currentUser?.email?.toLowerCase()==="gimsheng.lee@gmail.com");}
+function updateAdminAccess(){const allowed=hasAdminAccess();$("#adminForm").classList.toggle("admin-locked",!allowed);$("#adminForm").querySelectorAll("input,select,button").forEach(control=>control.disabled=!allowed);$("#startReorder").disabled=!allowed;$("#manageList").querySelectorAll("button").forEach(button=>button.disabled=!allowed);$("#adminAuthForm").classList.toggle("hidden",allowed);$("#adminAccount").classList.toggle("hidden",!allowed);$("#adminUserEmail").textContent=currentUser?.email||"";$("#adminSignIn").disabled=!supabaseReady;$("#adminSignUp").disabled=!supabaseReady;}
+function showToRow(show,index){return {id:show.id,title:show.title,category:show.category,url:show.url,detail_url:show.detailUrl||null,image:show.image||null,added:validDate(show.added),sort_order:index,created_by:currentUser?.id||null};}
+function rowToShow(row){return {id:row.id,title:row.title,category:row.category,url:row.url,detailUrl:row.detail_url||"",image:row.image||"",added:validDate(row.added)};}
+async function syncShowsFromCloud({seedIfEmpty=false}={}){
+  if(!supabaseClient)return;
+  const {data,error}=await supabaseClient.from("shows").select("id,title,category,url,detail_url,image,added,sort_order").order("added",{ascending:false}).order("sort_order",{ascending:true});
+  if(error)throw error;
+  if(!data?.length&&seedIfEmpty&&currentUser?.email?.toLowerCase()==="gimsheng.lee@gmail.com"){
+    const {error:seedError}=await supabaseClient.from("shows").upsert(shows.map(showToRow),{onConflict:"id"});if(seedError)throw seedError;
+    return syncShowsFromCloud();
+  }
+  if(!data?.length)return;
+  shows=data.map(rowToShow);cloudShowSnapshot=new Map(shows.map(show=>[show.id,JSON.stringify(show)]));saveShows();render();
+}
+async function saveShowsToCloud(){
+  if(!supabaseClient||!currentUser||currentUser.email?.toLowerCase()!=="gimsheng.lee@gmail.com")throw new Error("请先使用管理员账号登录。");
+  const rows=shows.map(showToRow);const {error}=await supabaseClient.from("shows").upsert(rows,{onConflict:"id"});if(error)throw error;
+  const ids=rows.map(row=>row.id);const stale=[...cloudShowSnapshot.keys()].filter(id=>!ids.includes(id));if(stale.length){const {error:deleteError}=await supabaseClient.from("shows").delete().in("id",stale);if(deleteError)throw deleteError;}
+  cloudShowSnapshot=new Map(shows.map(show=>[show.id,JSON.stringify(show)]));saveShows();
+}
+function queueCloudSave(){if(!currentUser||currentUser.email?.toLowerCase()!=="gimsheng.lee@gmail.com")return;showsSyncPromise=(showsSyncPromise||Promise.resolve()).then(saveShowsToCloud).then(()=>setAdminStatus("节目清单已保存并同步到所有设备。"),error=>{console.error("节目清单同步失败",error);setAdminStatus(`云端保存失败：${error.message}`,true);});}
 
 function migrateLegacy(saved){
   const migrated=[];
@@ -240,7 +265,7 @@ function render(){
   $("#emptyState").classList.toggle("hidden",filtered.length>0);$("#categoryTitle").textContent=categoryNames[currentCategory];$("#countLabel").textContent=`${filtered.length} 部`;
   document.querySelectorAll(".category").forEach(button=>button.classList.toggle("active",button.dataset.category===currentCategory));
   document.querySelectorAll(".show-image").forEach(image=>image.addEventListener("error",()=>image.classList.add("image-error"),{once:true}));
-  $("#reorderBanner").classList.toggle("hidden",!reorderMode);renderManageList();
+  $("#reorderBanner").classList.toggle("hidden",!reorderMode);renderManageList();updateAdminAccess();
 }
 function renderManageList(){
   $("#manageList").innerHTML=shows.length?shows.map(show=>`<div class="manage-row" data-id="${escapeHtml(show.id)}"><span class="manage-info"><strong>${escapeHtml(show.title)}</strong><small>${categoryNames[show.category]} · ${formatDate(show.added)}</small></span><button class="edit" data-edit="${escapeHtml(show.id)}" type="button">编辑</button><button class="delete" data-delete="${escapeHtml(show.id)}" type="button">删除</button></div>`).join(""):"<p class='hint'>暂无节目</p>";
@@ -252,9 +277,9 @@ function renderAudit(){
   const recent=watchAudit.slice().reverse().slice(0,100);
   $("#auditEvents").innerHTML=recent.length?recent.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join(""):"<p class='hint'>还没有观看记录。</p>";
 }
-function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();}
-function startReorder(){orderBeforeReorder=clone(shows);reorderMode=true;$("#adminDialog").close();render();}
-function finishReorder(){orderBeforeReorder=null;reorderMode=false;saveShows();render();}
+function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();if(!hasAdminAccess())setAdminStatus(supabaseReady?"请使用管理员账号登录后再添加、修改或删除节目。":"Supabase 尚未连接，无法登录节目管理员。",!supabaseReady);}
+function startReorder(){if(!hasAdminAccess()){setAdminStatus("请先登录管理员账号再调整节目顺序。",true);return;}orderBeforeReorder=clone(shows);reorderMode=true;$("#adminDialog").close();render();}
+function finishReorder(){orderBeforeReorder=null;reorderMode=false;saveShows();render();queueCloudSave();}
 function cancelReorder(){if(orderBeforeReorder)shows=orderBeforeReorder;orderBeforeReorder=null;reorderMode=false;render();}
 function reorder(dragId,targetId){
   if(!reorderMode||!dragId||dragId===targetId)return;const from=shows.findIndex(show=>show.id===dragId);const to=shows.findIndex(show=>show.id===targetId);
@@ -271,8 +296,8 @@ $("#cards").addEventListener("dragend",clearDrag);
 document.addEventListener("click",event=>{
   const category=event.target.closest(".category");if(category){currentCategory=category.dataset.category;render();return;}
   const card=event.target.closest("[data-open]");if(card){openShowCard(card);return;}
-  const edit=event.target.closest("[data-edit]");if(edit){const show=shows.find(item=>item.id===edit.dataset.edit);if(show)fillForm(show);return;}
-  const remove=event.target.closest("[data-delete]");if(remove&&confirm("确定删除这个节目吗？")){shows=shows.filter(show=>show.id!==remove.dataset.delete);saveShows();render();}
+  const edit=event.target.closest("[data-edit]");if(edit){if(!hasAdminAccess()){setAdminStatus("请先登录管理员账号再管理节目。",true);return;}const show=shows.find(item=>item.id===edit.dataset.edit);if(show)fillForm(show);return;}
+  const remove=event.target.closest("[data-delete]");if(remove){if(!hasAdminAccess()){setAdminStatus("请先登录管理员账号再管理节目。",true);return;}if(confirm("确定删除这个节目吗？")){shows=shows.filter(show=>show.id!==remove.dataset.delete);saveShows();render();queueCloudSave();}}
 });
 document.addEventListener("keydown",event=>{const card=event.target.closest("[data-open]");if(card&&!reorderMode&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openShowCard(card);}});
 
@@ -289,15 +314,18 @@ $("#titleInput").addEventListener("input",()=>{if($("#titleInput").value.trim()!
 $("#imageInput").addEventListener("input",()=>{if($("#imageInput").value.trim()!==lastAutoImage)lastAutoImage="";inspectImageInput();});
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
-$("#adminForm").addEventListener("submit",event=>{event.preventDefault();const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};if(!data.url)return;const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url||(known&&show.id===known.id));if(existing)shows=shows.map(show=>show.id===existing.id?{...show,...data,id:show.id,detailUrl:known?.detailUrl||show.detailUrl}:show);else shows.push({id:`show-${Date.now()}`,...data,detailUrl:known?.detailUrl||""});saveShows();render();resetForm();});
+$("#adminForm").addEventListener("submit",event=>{event.preventDefault();if(!hasAdminAccess()){setAdminStatus("请先登录管理员账号再保存节目。",true);return;}const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};if(!data.url)return;const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url||(known&&show.id===known.id));if(existing)shows=shows.map(show=>show.id===existing.id?{...show,...data,id:show.id,detailUrl:known?.detailUrl||show.detailUrl}:show);else shows.push({id:`show-${Date.now()}`,...data,detailUrl:known?.detailUrl||""});saveShows();render();queueCloudSave();resetForm();});
 
 function setAuditStatus(message,isError=false){const status=$("#auditAuthStatus");if(status){status.textContent=message;status.classList.toggle("error",isError);}}
 function updateAuditAccount(){const configured=supabaseReady;$("#auditAuth").classList.toggle("hidden",false);$("#auditAuthForm").classList.toggle("hidden",!configured||Boolean(currentUser));$("#auditAuth").querySelector(".audit-auth > .hint").textContent=configured?"登录个人账号后，观看记录会在您的设备间自动同步；不同账号的记录彼此独立。":"请先配置 Supabase 项目网址和公开 anon key，并在 Supabase SQL Editor 执行 supabase-schema.sql 中的观看记录设置。";$("#auditAccount").classList.toggle("hidden",!currentUser);$("#auditUserEmail").textContent=currentUser?.email||"";$("#auditSignIn").disabled=!configured;$("#auditSignUp").disabled=!configured;}
-async function applyAuditSession(user){currentUser=user||null;watchAudit=currentUser?[]:loadAudit();if(currentUser){try{await syncAudit();setAuditStatus("个人观看记录已从 Supabase 同步。");}catch(error){console.error("读取观看记录失败",error);setAuditStatus(`无法读取云端观看记录：${error.message}`,true);}}updateAuditAccount();renderAudit();}
+$("#adminAuthForm").addEventListener("submit",async event=>{event.preventDefault();if(!supabaseClient)return;const email=$("#adminEmail").value.trim(),password=$("#adminPassword").value;$("#adminSignIn").disabled=true;setAdminStatus("正在登录管理员账号…");const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});$("#adminSignIn").disabled=false;if(error){setAdminStatus(`管理员登录失败：${error.message}`,true);return;}await applyAuditSession(data.user);if(!hasAdminAccess()){await supabaseClient.auth.signOut();await applyAuditSession(null);setAdminStatus("此账号不是节目管理员。",true);return;}setAdminStatus("管理员登录成功，节目清单正在同步。");});
+$("#adminSignUp").addEventListener("click",async()=>{if(!supabaseClient)return;const email=$("#adminEmail").value.trim(),password=$("#adminPassword").value;if(email.toLowerCase()!=="gimsheng.lee@gmail.com"||password.length<6){setAdminStatus("管理员邮箱须为 gimsheng.lee@gmail.com，密码至少 6 位。",true);return;}$("#adminSignUp").disabled=true;setAdminStatus("正在创建管理员账号…");const {data,error}=await supabaseClient.auth.signUp({email,password});$("#adminSignUp").disabled=false;if(error){setAdminStatus(`创建管理员账号失败：${error.message}`,true);return;}if(data.session)await applyAuditSession(data.user);setAdminStatus(data.session?"管理员账号已创建并登录。":"账号申请已提交；请先确认邮箱，再登录管理员账号。");});
+$("#adminSignOut").addEventListener("click",async()=>{if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error){setAdminStatus(`退出失败：${error.message}`,true);return;}await applyAuditSession(null);setAdminStatus("已退出管理员账号。节目清单仍可浏览。");});
+async function applyAuditSession(user){currentUser=user||null;watchAudit=currentUser?[]:loadAudit();updateAdminAccess();if(currentUser){try{await syncShowsFromCloud({seedIfEmpty:hasAdminAccess()});}catch(error){console.error("读取节目云端清单失败",error);setAdminStatus(`云端清单读取失败：${error.message}`,true);}try{await syncAudit();setAuditStatus("个人观看记录已从 Supabase 同步。");}catch(error){console.error("读取观看记录失败",error);setAuditStatus(`无法读取云端观看记录：${error.message}`,true);}}else if(supabaseClient){try{await syncShowsFromCloud({seedIfEmpty:hasAdminAccess()});}catch(error){console.error("读取节目云端清单失败",error);setAdminStatus(`云端清单读取失败：${error.message}`,true);}}updateAdminAccess();updateAuditAccount();renderAudit();}
 $("#auditAuthForm").addEventListener("submit",async event=>{event.preventDefault();if(!supabaseClient)return;const email=$("#auditEmail").value.trim(),password=$("#auditPassword").value;$("#auditSignIn").disabled=true;setAuditStatus("正在登录…");const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});$("#auditSignIn").disabled=false;if(error){setAuditStatus(`登录失败：${error.message}`,true);return;}await applyAuditSession(data.user);});
 $("#auditSignUp").addEventListener("click",async()=>{if(!supabaseClient)return;const email=$("#auditEmail").value.trim(),password=$("#auditPassword").value;if(!email||password.length<6){setAuditStatus("请输入有效邮箱，并设置至少 6 位密码。",true);return;}$("#auditSignUp").disabled=true;setAuditStatus("正在创建账号…");const {data,error}=await supabaseClient.auth.signUp({email,password});$("#auditSignUp").disabled=false;if(error){setAuditStatus(`创建账号失败：${error.message}`,true);return;}if(data.session)await applyAuditSession(data.user);else setAuditStatus("账号已创建。请查看邮箱并确认后，再回来登录。");});
 $("#auditSignOut").addEventListener("click",async()=>{if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error){setAuditStatus(`退出失败：${error.message}`,true);return;}currentUser=null;watchAudit=loadAudit();updateAuditAccount();renderAudit();setAuditStatus("已退出登录。本机记录仍保留在此浏览器。");});
-if(supabaseClient){supabaseClient.auth.getSession().then(({data,error})=>{if(error){setAuditStatus(`无法读取登录状态：${error.message}`,true);return;}applyAuditSession(data.session?.user||null);});supabaseClient.auth.onAuthStateChange((_event,session)=>{if((session?.user?.id||null)!==(currentUser?.id||null))setTimeout(()=>applyAuditSession(session?.user||null),0);});}
-updateAuditAccount();
+if(supabaseClient){supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>{if(!hasAdminAccess())syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error));}).subscribe();supabaseClient.auth.getSession().then(async({data,error})=>{if(error){setAuditStatus(`无法读取登录状态：${error.message}`,true);return;}await applyAuditSession(data.session?.user||null);if(!data.session?.user){try{await syncShowsFromCloud();}catch(syncError){console.error("读取节目云端清单失败",syncError);}}});supabaseClient.auth.onAuthStateChange((_event,session)=>{if((session?.user?.id||null)!==(currentUser?.id||null))setTimeout(()=>applyAuditSession(session?.user||null),0);});}
+updateAuditAccount();updateAdminAccess();
 
 resetForm();render();

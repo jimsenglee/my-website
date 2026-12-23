@@ -39,8 +39,8 @@
 
   <dialog id="adminDialog" class="admin-dialog">
     <div class="dialog-heading"><div><p class="eyebrow">内容管理</p><h2>管理节目</h2></div><button class="icon-button" id="closeAdmin" type="button" aria-label="关闭">×</button></div>
-    <p class="admin-note">不需要登录。添加网址后可以尝试自动读取标题和缩略图；读取不到时直接填写即可。日期决定节目显示在哪个月份。需要调整首页顺序时，请点击下方按钮进入排序模式。</p>
-    <form id="adminForm">
+    <section class="admin-auth-box"><p class="admin-note">先登录管理员账号即可管理节目；普通浏览仍无需登录。粘贴播放页或详情页网址会自动填入标题和海报。</p><form id="adminAuthForm" class="admin-auth-form"><label>管理员邮箱<input id="adminEmail" type="email" autocomplete="username" value="gimsheng.lee@gmail.com" required></label><label>管理员密码<input id="adminPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Supabase Auth 密码"></label><div class="form-actions"><button id="adminSignIn" class="primary" type="submit">管理员登录</button><button id="adminSignUp" class="secondary" type="button">创建管理员账号</button></div></form><p id="adminStatus" class="hint" role="status" aria-live="polite"></p><div id="adminAccount" class="hidden"><p>管理员已登录：<strong id="adminUserEmail"></strong></p><button id="adminSignOut" class="secondary" type="button">退出管理员账号</button></div></section>
+    <form id="adminForm" class="admin-locked">
       <label>观看网址<input id="urlInput" type="url" required placeholder="先粘贴节目播放页或详情页网址"><button class="secondary fetch-button" id="fetchButton" type="button">读取节目名称和海报</button></label>
       <p id="metadataStatus" class="hint" role="status" aria-live="polite">粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。</p>
       <label>节目名称<input id="titleInput" maxlength="100" placeholder="读取不到时可手动填写"></label>
