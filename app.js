@@ -283,7 +283,16 @@ function renderAudit(){
   const start=(auditPage-1)*auditPageSize;
   const pageEvents=recent.slice(start,start+auditPageSize);
   $("#auditSummary").innerHTML=showsWithHistory.length?`<div class="audit-summary-heading"><h2>观看概况</h2><span>${showsWithHistory.length} 部节目 · ${total} 次记录</span></div><div class="audit-summary-list">${showsWithHistory.map(show=>`<div class="audit-summary-row"><span>${escapeHtml(show.title)}</span><strong>${counts.get(show.id)} 次</strong></div>`).join("")}</div>`:"";
-  $("#auditEvents").innerHTML=pageEvents.length?`<div class="audit-events-heading"><h2>最近观看</h2><label>每页显示 <select id="auditPageSize" aria-label="每页显示记录数"><option value="10"${auditPageSize===10?" selected":""}>10</option><option value="20"${auditPageSize===20?" selected":""}>20</option><option value="50"${auditPageSize===50?" selected":""}>50</option></select> 条</label></div><div class="audit-event-list">${pageEvents.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join("")}</div><div class="audit-pagination"><span>第 ${auditPage} / ${pageCount} 页 · 共 ${total} 条</span><div><button class="secondary" id="auditPrevious" type="button"${auditPage<=1?" disabled":""}>上一页</button><button class="secondary" id="auditNext" type="button"${auditPage>=pageCount?" disabled":""}>下一页</button></div></div>`:total?"":"<div class="audit-empty"><h2>还没有观看记录</h2><p>打开节目卡片后，观看记录会显示在这里。</p></div>";
+  if(pageEvents.length){
+    const eventRows=pageEvents.map(event=>`<div class="audit-event"><span>${escapeHtml(event.title)}</span><time>${formatWatchTime(event.watchedAt)}</time></div>`).join("");
+    const previousDisabled=auditPage<=1?" disabled":"";
+    const nextDisabled=auditPage>=pageCount?" disabled":"";
+    $("#auditEvents").innerHTML=`<div class="audit-events-heading"><h2>最近观看</h2><label>每页显示 <select id="auditPageSize" aria-label="每页显示记录数"><option value="10"${auditPageSize===10?" selected":""}>10</option><option value="20"${auditPageSize===20?" selected":""}>20</option><option value="50"${auditPageSize===50?" selected":""}>50</option></select> 条</label></div><div class="audit-event-list">${eventRows}</div><div class="audit-pagination"><span>第 ${auditPage} / ${pageCount} 页 · 共 ${total} 条</span><div><button class="secondary" id="auditPrevious" type="button"${previousDisabled}>上一页</button><button class="secondary" id="auditNext" type="button"${nextDisabled}>下一页</button></div></div>`;
+  }else if(total){
+    $("#auditEvents").innerHTML="";
+  }else{
+    $("#auditEvents").innerHTML="<div class='audit-empty'><h2>还没有观看记录</h2><p>打开节目卡片后，观看记录会显示在这里。</p></div>";
+  }
   $("#auditEvents").querySelector("#auditPrevious")?.addEventListener("click",()=>{auditPage--;renderAudit();});
   $("#auditEvents").querySelector("#auditNext")?.addEventListener("click",()=>{auditPage++;renderAudit();});
   $("#auditEvents").querySelector("#auditPageSize")?.addEventListener("change",event=>{auditPageSize=Number(event.target.value);auditPage=1;renderAudit();});
