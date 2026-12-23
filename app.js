@@ -8,10 +8,10 @@ const DEFAULT_SHOWS = [
   {id:"show-dduo",title:"唐朝诡事录之长安",category:"china",url:"https://dduotv01.top/play/86255#sid=BBA&nid=1",image:"https://pic8.iqiyipic.com/image/20251106/fb/43/a_100594050_m_601_m5_560_760.jpg",added:"2026-11-12"}
 ];
 const KNOWN_URLS = [
-  {pattern:/^https?:\/\/(?:www\.)?haopianwang\.com\/(?:vodplay|voddetail)\/35181(?:-\d+-\d+)?\.html/i,show:DEFAULT_SHOWS[0]},
-  {pattern:/^https?:\/\/(?:www\.)?dduotv01\.top\/(?:play|detail)\/86255(?:\b|\/|$)/i,show:DEFAULT_SHOWS[3]},
-  {pattern:/^https?:\/\/(?:www\.)?kankanya\.me\/(?:play|detail)\/Pamhhk(?:-\d+-\d+)?(?:\.html)?/i,show:DEFAULT_SHOWS[1]},
-  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/www\.ryzyw\.com~93292(?:$|\?)/i,show:DEFAULT_SHOWS[2]}
+  {pattern:/^https?:\/\/(?:www\.)?haopianwang\.com\/(?:vodplay|voddetail)\/35181(?:-\d+-\d+)?\.html(?:[?#].*)?$/i,show:DEFAULT_SHOWS[0]},
+  {pattern:/^https?:\/\/(?:www\.)?dduotv01\.top\/(?:play|detail)\/86255(?:[/?#]|$)/i,show:DEFAULT_SHOWS[3]},
+  {pattern:/^https?:\/\/(?:www\.)?kankanya\.me\/(?:play|detail)\/(?:Pamhhk|xMmh)(?:-\d+-\d+)?(?:\.html)?(?:[?#].*)?$/i,show:DEFAULT_SHOWS[1]},
+  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/www\.ryzyw\.com~93292(?:$|[?#])/i,show:DEFAULT_SHOWS[2]}
 ];
 const LEGACY_IDS={"show-1":"show-doctorx","show-3":"show-kankanya","show-5":"show-kanmovie","show-2":"show-dduo"};
 const LEGACY_DEFAULTS={
@@ -105,9 +105,9 @@ function fillForm(show){editingId=show.id;lastPrefillUrl=show.url;$("#titleInput
 function updateUrlPreview(){
   const input=$("#urlInput").value.trim();if(!input)return;
   const known=resolveKnownUrl(input);
-  if(known){$("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;if(!editingId)$("#dateInput").value=known.added;status("已识别节目，标题和海报已填入。可修改日期后保存。");return;}
+  if(known){$("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;if(!editingId)$("#dateInput").value=known.added;status(`已识别“${known.title}”，标题和海报已填入。保存时使用播放器网址。`);return;}
   const fallback=categoryFallback($("#categoryInput").value);$("#titleInput").value=fallback;$("#imageInput").value="";
-  status(`暂未识别该网站；点击“自动读取标题和缩略图”可尝试读取，备用名称为“${fallback}”。`);
+  status(`网址已记录。点击“自动读取标题和缩略图”重试；无资料时将保存为“${fallback}”，海报显示该名称。`);
 }
 async function prefillFromUrl(force=false){
   const input=$("#urlInput").value.trim();if(!input)return false;
@@ -119,10 +119,13 @@ async function prefillFromUrl(force=false){
   if(known){
     $("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;
     if(!editingId)$("#dateInput").value=known.added;
-    if(url.pathname.includes("/detail/")||url.pathname.includes("/voddetail/"))$("#urlInput").value=known.url;
-    status("已识别节目，标题和海报已填入。可修改日期后保存。");return true;
+    if(/\/(?:detail|voddetail)\//i.test(url.pathname)){
+      const playerUrl=/(^|\.)kankanya\.me$/i.test(url.hostname)?url.href.replace(/\/detail\/([^/?#]+)(?:\.html)?/i,"/play/$1-1-1.html"):known.url;
+      $("#urlInput").value=playerUrl;
+    }
+    status("已识别节目，标题和海报已填入。保存时使用播放器网址。",false);return true;
   }
-  const button=$("#fetchButton");button.disabled=true;button.textContent="正在读取…";
+  const button=$("#fetchButton");button.disabled=true;button.textContent="正在读取，请稍候…";status("正在尝试读取节目资料；网址已自动保留，读取结束后会显示结果。");
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
   prefillPromise=(async()=>{
     try{
