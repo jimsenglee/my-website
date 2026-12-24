@@ -258,16 +258,34 @@ async function fetchIbaoDetails(url,signal){
   const match=url.match(/\/vod\/(?:play|detail)\/id\/(\d+)/i);if(!match)throw new Error("无法识别小宝影院编号");
   const detailUrl=`https://ibaotv.com/index.php/vod/detail/id/${match[1]}.html`;
   const serviceUrl=`https://api.microlink.io/?url=${encodeURIComponent(detailUrl)}`;
-  const response=await fetch(serviceUrl,{signal});
-  if(!response.ok)throw new Error(`海报读取服务返回 HTTP ${response.status}`);
-  const result=await response.json();
-  if(result.status!=="success")throw new Error(result.message||"海报读取服务未返回节目资料");
-  const title=(result.data?.title||"").replace(/\s*[-_|｜].*$/," ").trim();
-  const image=normalizeImage(result.data?.image?.url,detailUrl);
-  if(!title&&!image)throw new Error("小宝影院详情页没有返回标题或海报");
-  return {title,image,source:"小宝影院详情页",detailUrl};
+  try{
+    const response=await fetch(serviceUrl,{signal});
+    if(!response.ok)throw new Error(`海报读取服务返回 HTTP ${response.status}`);
+    const result=await response.json();
+    if(result.status!=="success")throw new Error(result.message||"海报读取服务未返回节目资料");
+    const title=(result.data?.title||"").replace(/\s*[-_|｜].*$/," ").trim();
+    const image=normalizeImage(result.data?.image?.url,detailUrl);
+    if(!title&&!image)throw new Error("小宝影院详情页没有返回标题或海报");
+    return {title,image,source:"小宝影院详情页",detailUrl};
+  }catch(error){
+    if(error.name==="AbortError")throw error;
+    const fallback=await readThroughPublicProxy(detailUrl,signal);
+    return {...fallback,detailUrl};
+  }
 }
-function inspectImageInput(){const value=$("#imageInput").value.trim();if(!value||!supportedPageUrl(value))return;$("#urlInput").value=value;$("#imageInput").value="";status("检测到这里粘贴的是节目网页，已移到观看网址。点击“读取节目名称和海报”后才会读取。",false);}
+function isShowPageUrl(value){
+  try{
+    const url=new URL(value);
+    if(!supportedPageUrl(value))return false;
+    if(/(^|\.)ibaotv\.com$/i.test(url.hostname))return /\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname);
+    return /\/(?:vodplay|voddetail|play|detail|video)\//i.test(url.pathname);
+  }catch{return false;}
+}
+function inspectImageInput(){
+  const value=$("#imageInput").value.trim();
+  if(isShowPageUrl(value))status("这里是节目网页，不是海报图片网址。点击“读取节目名称和海报”可尝试取得图片；不会自动读取或更改观看网址。",false);
+  else if(value)status("海报图片网址已保留。保存后会显示该图片；若图片失效则显示节目名称。");
+}
 
 function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
 function resetForm(){editingId=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("可直接保存观看网址；需要自动填写时，点击“读取节目名称和海报”。");}
@@ -316,8 +334,12 @@ async function readThroughPublicProxy(url,signal){
   throw new Error(errors.join("；")||"公开读取服务不可用");
 }
 async function prefillFromUrl(){
-  const input=$("#urlInput").value.trim();if(!input)return false;
-  let url;try{url=new URL(input);if(!["http:","https:"].includes(url.protocol))throw new Error();}catch{status("请先输入有效的观看网址。",true);return false;}
+  const watchUrl=$("#urlInput").value.trim();
+  const pastedPage=$("#imageInput").value.trim();
+  const fromImageField=!watchUrl&&isShowPageUrl(pastedPage);
+  const input=fromImageField?pastedPage:watchUrl;
+  if(!input){status("请先输入观看网址；海报栏需要图片直链。",true);return false;}
+  let url;try{url=new URL(input);if(!["http:","https:"].includes(url.protocol))throw new Error();}catch{status("请先输入有效的节目网址。",true);return false;}
   const originalEditingId=editingId;
   const button=$("#fetchButton");button.disabled=true;button.textContent="正在读取…";status("正在读取公开的节目名称和海报…");
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
@@ -328,15 +350,18 @@ async function prefillFromUrl(){
     else if(/(^|\.)ibaotv\.com$/i.test(url.hostname)&&/\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname))metadata=await fetchIbaoDetails(url.href,controller.signal);
     else if(/(^|\.)dduotv01\.top$/i.test(url.hostname)&&/\/play\/\d+/i.test(url.pathname))metadata=await fetchDduoDetails(url.href,controller.signal);
     else metadata=await readThroughPublicProxy(url.href,controller.signal);
-    if($("#urlInput").value.trim()!==input||editingId!==originalEditingId){status("网址或编辑内容已更改，忽略旧的读取结果。");return false;}
+    const unchanged=fromImageField?$("#imageInput").value.trim()===input:$("#urlInput").value.trim()===input;
+    if(!unchanged||editingId!==originalEditingId){status("网址或编辑内容已更改，忽略旧的读取结果。");return false;}
     if(metadata.title&&!editingId&&(!$("#titleInput").value.trim()||/^(?:中国戏|韩国戏|香港戏) \d+$/.test($("#titleInput").value.trim())))$("#titleInput").value=metadata.title;
-    if(metadata.image&&!$("#imageInput").value.trim())$("#imageInput").value=metadata.image;
+    if(metadata.image&&(!$("#imageInput").value.trim()||isShowPageUrl($("#imageInput").value.trim())))$("#imageInput").value=metadata.image;
     if(known&&!editingId)$("#dateInput").value=known.added;
-    if(/\/vod\/detail\/id\/\d+\.html/i.test(url.pathname)&&/(^|\.)ibaotv\.com$/i.test(url.hostname))$("#urlInput").value=url.href.replace(/\/vod\/detail\/id\/(\d+)\.html/i,"/vod/play/id/$1/sid/1/nid/1.html");
+    if(fromImageField){
+      if(!$("#urlInput").value.trim())$("#urlInput").value=/(^|\.)ibaotv\.com$/i.test(url.hostname)&&/\/vod\/detail\/id\/(\d+)\.html/i.test(url.pathname)?url.href.replace(/\/vod\/detail\/id\/(\d+)\.html/i,"/vod/play/id/$1/sid/1/nid/1.html"):playerUrlForPage(url,known);
+    }else if(/\/vod\/detail\/id\/\d+\.html/i.test(url.pathname)&&/(^|\.)ibaotv\.com$/i.test(url.hostname))$("#urlInput").value=url.href.replace(/\/vod\/detail\/id\/(\d+)\.html/i,"/vod/play/id/$1/sid/1/nid/1.html");
     else if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
     status(metadata.title&&metadata.image?"读取成功：已找到节目名称和海报；已有内容会保留。":metadata.title||metadata.image?"已取得部分资料；其他内容可手动填写，网址可直接保存。":"没有取得资料；可手动填写，也可以直接保存网址。",!metadata.title&&!metadata.image);
     return Boolean(metadata.title||metadata.image);
-  }catch(error){if($("#urlInput").value.trim()===input)status(`${error.name==="AbortError"?"读取超时":"读取失败"}；已有名称和海报已保留，可以直接保存网址。`,true);return false;
+  }catch(error){if((fromImageField?$("#imageInput").value.trim():$("#urlInput").value.trim())===input)status(`${error.name==="AbortError"?"读取超时":"读取失败"}：${error.message||"来源网站暂时无法访问"}。已有名称和海报会保留；可以直接保存观看网址。`,true);return false;
   }finally{clearTimeout(timeout);button.disabled=false;button.textContent="读取节目名称和海报";}
 }
 
@@ -416,7 +441,22 @@ $("#urlInput").addEventListener("input",updateUrlPreview);
 $("#imageInput").addEventListener("input",inspectImageInput);
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
-$("#adminForm").addEventListener("submit",event=>{event.preventDefault();if(!catalogLoaded){setAdminStatus("正在读取云端节目清单，请稍后保存。",true);return;}const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();if(!url)return;const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url);const changed=existing?{...existing,...data,detailUrl:known?.detailUrl||existing.detailUrl||""}:{id:`show-${crypto.randomUUID?crypto.randomUUID():Date.now()}`,...data,detailUrl:known?.detailUrl||""};if(existing)shows=shows.map(show=>show.id===existing.id?changed:show);else shows.push(changed);saveShows();render();const row=showToRow(changed,shows.findIndex(show=>show.id===changed.id));queueCloudSave(()=>supabaseClient.from("shows").upsert(row,{onConflict:"id"}).select("id"));resetForm();});
+$("#adminForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  if(!catalogLoaded){setAdminStatus("正在读取云端节目清单，请稍后保存。",true);return;}
+  const url=$("#urlInput").value.trim();if(!url)return;
+  const pastedImage=$("#imageInput").value.trim();
+  const image=isShowPageUrl(pastedImage)?(editingId?shows.find(show=>show.id===editingId)?.image||"":""):pastedImage;
+  if(isShowPageUrl(pastedImage))status("海报栏是节目网页而非图片；已保存观看网址，并保留原海报（如有）。",true);
+  const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);
+  const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image};
+  const known=resolveKnownUrl(url);
+  const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url);
+  const changed=existing?{...existing,...data,detailUrl:known?.detailUrl||existing.detailUrl||""}:{id:`show-${crypto.randomUUID?crypto.randomUUID():Date.now()}`,...data,detailUrl:known?.detailUrl||""};
+  if(existing)shows=shows.map(show=>show.id===existing.id?changed:show);else shows.push(changed);
+  saveShows();render();const row=showToRow(changed,shows.findIndex(show=>show.id===changed.id));
+  queueCloudSave(()=>supabaseClient.from("shows").upsert(row,{onConflict:"id"}).select("id"));resetForm();
+});
 
 function setAuditStatus(message,isError=false){const node=$("#auditSyncStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
 $("#clearAudit").addEventListener("click",async()=>{if(!watchAudit.length)return;if(!confirm("确定清空所有家庭设备上的观看记录吗？节目清单不会删除。"))return;if(!supabaseClient){watchAudit=[];saveAudit();renderAudit();return;}const {error}=await supabaseClient.from("watch_history").delete().neq("id","");if(error){setAuditStatus(`清空失败：${error.message}`,true);return;}localStorage.removeItem(AUDIT_PENDING_KEY);watchAudit=[];saveAudit();renderAudit();setAuditStatus("已清空所有设备的观看记录。");});
