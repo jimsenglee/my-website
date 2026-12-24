@@ -50,9 +50,9 @@
       <div class="form-actions"><button class="secondary" id="resetButton" type="button">清空</button><button class="primary" id="saveButton" type="submit">保存节目</button></div>
     </form>
     <div class="form-actions reorder-entry"><button id="startReorder" class="secondary" type="button">调整首页顺序</button><button id="toggleAudit" class="secondary" type="button" aria-expanded="false">查看观看记录</button></div>
-    <section id="auditPanel" class="audit-panel hidden" aria-label="观看记录"><h3>观看记录</h3><p class="hint">观看记录只保存在这台设备的浏览器中，无需账号。</p><div id="auditSummary" class="audit-summary"></div><div id="auditEvents" class="audit-events"></div><button id="clearAudit" class="secondary" type="button">清除此设备的观看记录</button></section>
+    <section id="auditPanel" class="audit-panel hidden" aria-label="观看记录"><h3>观看记录</h3><p class="hint">观看记录会在家庭设备间共享，无需登录。</p><div id="auditSyncStatus" class="hint" role="status" aria-live="polite"></div><div id="auditSummary" class="audit-summary"></div><div id="auditEvents" class="audit-events"></div><button id="clearAudit" class="secondary" type="button">清空所有设备的观看记录</button></section>
     <hr><div id="manageList" class="manage-list"></div>
   </dialog>
-  <script src="app.js?v=434f512"></script>
+  <script src="app.js?v=family-catalog-20261224"></script>
 </body>
 </html>

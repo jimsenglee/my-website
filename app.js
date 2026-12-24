@@ -2,10 +2,58 @@ const STORAGE_KEY = "family-tv-shows-v7";
 const LEGACY_STORAGE_KEYS = ["family-tv-shows-v6", "family-tv-shows-v5", "family-tv-shows-v4", "family-tv-shows-v3"];
 
 const DEFAULT_SHOWS = [
+  {id:"show-ibao-64159",title:"无与伦比的美丽",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/64159/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64159.html",image:"https://ibaotv.com/upload/poster/49/4983c187be01e08f49212620fee0dcc1.jpg",added:"2026-03-28"},
+  {id:"show-ibao-61989",title:"低智商犯罪",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61989/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61989.html",image:"https://ibaotv.com/upload/poster/48/4863c63c1610227d12b94ccc40ea2a8b.webp",added:"2026-11-08"},
+  {id:"show-ibao-61835",title:"百花杀",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61835/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61835.html",image:"https://ibaotv.com/upload/poster/6c/6cf16b63609f94fbaf277b07896ce5dc.webp",added:"2026-11-08"},
+  {id:"show-ibao-61732",title:"早春晴朗",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61732/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61732.html",image:"https://ibaotv.com/upload/poster/fd/fd8ef7673f543d1e8ead191c3b5e99d1.jpg",added:"2026-11-08"},
+  {id:"show-ibao-10776",title:"耀眼",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/10776/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/10776.html",image:"https://ibaotv.com/upload/poster/15/15444b3ba239e1aa07e2d8e64abe2a96.jpg",added:"2026-09-06"},
+  {id:"show-ibao-61814",title:"这一秒过火",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61814/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61814.html",image:"https://ibaotv.com/upload/poster/27/27eaaf8dbbda4af74cdd2623006cba5b.webp",added:"2026-10-06"},
+  {id:"show-ibao-61785",title:"九门",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61785/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61785.html",image:"https://ibaotv.com/upload/poster/b0/b0f2330c2fb47c24548041c58bf2042d.webp",added:"2026-09-06"},
+  {id:"show-ibao-61845",title:"野狗骨头",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61845/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61845.html",image:"https://ibaotv.com/upload/poster/dc/dc2b8b30c9ed668965e1bc2bcb44f8bd.webp",added:"2026-12-24"},
+  {id:"show-ibao-61975",title:"迟迟春欲晚",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61975/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61975.html",image:"https://ibaotv.com/upload/poster/a6/a69fdedcb5b07accd23e8c36a2fc13ac.jpg",added:"2026-06-10"},
+  {id:"show-ibao-62038",title:"白日提灯",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62038/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62038.html",image:"https://ibaotv.com/upload/poster/84/84f4e62202c583f1f1af12cf28c2d75f.webp",added:"2026-06-05"},
+  {id:"show-ibao-64341",title:"你给我的喜欢",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/64341/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64341.html",image:"https://ibaotv.com/upload/poster/51/51755a36591e4475dfb835ab23e516f6.jpg",added:"2026-05-31"},
+  {id:"show-ibao-61962",title:"良陈美锦",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61962/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61962.html",image:"https://ibaotv.com/upload/poster/9d/9d80e5fa83d3882e51bc4cd7936118f3.webp",added:"2026-05-29"},
+  {id:"show-ibao-61993",title:"佳偶天成",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/61993/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/61993.html",image:"https://ibaotv.com/upload/poster/cb/cbbbb7c2c7cdf6d6bd546bd91f0e23b6.webp",added:"2026-05-21"},
+  {id:"show-ibao-62232",title:"玉茗茶骨",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62232/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62232.html",image:"https://ibaotv.com/upload/poster/4e/4e2576c348599a91525e7c4bf31acfd8.webp",added:"2026-05-13"},
+  {id:"show-ibao-62719",title:"桃花映江山",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62719/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62719.html",image:"https://ibaotv.com/upload/poster/11/116b12f4dbe4a1cabba54e4e848f586b.webp",added:"2026-06-10"},
+  {id:"show-ibao-62969",title:"心灵迷雾",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62969/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62969.html",image:"https://ibaotv.com/upload/poster/90/90a94c770af426d76f53421f73bf55ec.webp",added:"2026-04-25"},
+  {id:"show-ibao-64453",title:"步步倾心",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/64453/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64453.html",image:"https://ibaotv.com/upload/poster/45/4597f6f942b69a0448e3fbabfc815c5b.jpg",added:"2026-05-23"},
+  {id:"show-ibao-43357",title:"偷偷藏不住",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/43357/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/43357.html",image:"https://ibaotv.com/upload/poster/29/292fb89fd53ef2c209d30ed6feef27e9.jpg",added:"2026-04-15"},
+  {id:"show-ibao-62988",title:"千朵桃花一世开",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62988/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62988.html",image:"https://ibaotv.com/upload/poster/56/5675c8385d5f468b24b0c682a1ab0844.webp",added:"2026-03-28"},
+  {id:"show-ibao-63060",title:"永夜星河",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/63060/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/63060.html",image:"https://ibaotv.com/upload/poster/87/879f05f01a72092da0147bfe6c884d69.webp",added:"2026-03-28"},
+  {id:"show-ibao-63075",title:"你的谎言也动听",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/63075/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/63075.html",image:"https://ibaotv.com/upload/poster/70/70753e8bafdeb21e7152b6901f03863e.webp",added:"2026-03-28"},
+  {id:"show-ibao-62820",title:"亲爱的仇敌",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/62820/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/62820.html",image:"https://ibaotv.com/upload/poster/93/933e3f0bccec9affe0e2a8e6e92be9c7.webp",added:"2026-03-28"},
+  {id:"show-ibao-63092",title:"七夜雪",category:"china",url:"https://ibaotv.com/index.php/vod/play/id/63092/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/63092.html",image:"https://ibaotv.com/upload/poster/db/db089fae1e10f88c5aac8cf9c4a7bfbb.jpg",added:"2026-03-28"},
+  {id:"show-ibao-80404",title:"再婚皇后",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/80404/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/80404.html",image:"https://ibaotv.com/upload/poster/02/02f009c13d184ab3a91eeb7198fa6662.webp",added:"2026-12-02"},
+  {id:"show-ibao-79933",title:"心动制造所",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/79933/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/79933.html",image:"https://ibaotv.com/upload/poster/31/31b112bf78b144f21cee3904804effdd.webp",added:"2026-11-08"},
+  {id:"show-ibao-65045",title:"苦尽柑来遇见你",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65045/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65045.html",image:"https://ibaotv.com/upload/poster/f2/f2bb1a312e74d0cf14dd64d02686071b.jpg",added:"2026-08-22"},
+  {id:"show-ibao-64877",title:"订阅男友",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64877/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64877.html",image:"https://ibaotv.com/upload/poster/02/0202da9a9e6a8972381679e9cf958481.webp",added:"2026-08-22"},
+  {id:"show-ibao-65066",title:"我的完美秘书",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65066/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65066.html",image:"https://ibaotv.com/upload/poster/86/86f3eb66964cba08966f2b410fa5b7d6.webp",added:"2026-06-02"},
+  {id:"show-ibao-64875",title:"卧底洪小姐",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64875/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64875.html",image:"https://ibaotv.com/upload/poster/6f/6f52b040d4f28640a9cc06c0532048be.webp",added:"2026-05-21"},
+  {id:"show-ibao-64865",title:"在你的灿烂季节",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64865/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64865.html",image:"https://ibaotv.com/upload/poster/ba/bac51db15ab140f62c70701104132429.webp",added:"2026-05-21"},
+  {id:"show-ibao-65012",title:"血谜拼图",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65012/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65012.html",image:"https://ibaotv.com/upload/poster/ec/ec25bc5469add4b1d2e155faaf7f49ca.webp",added:"2026-03-28"},
+  {id:"show-ibao-65121",title:"爱过之后来临",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65121/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65121.html",image:"https://ibaotv.com/upload/poster/0b/0b1225b7dea5edc2d0086681ab4b85ac.jpg",added:"2026-03-28"},
+  {id:"show-ibao-64920",title:"操控游戏",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64920/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64920.html",image:"https://ibaotv.com/upload/poster/86/86e67eb93921f2f06161356b5dd2862d.jpg",added:"2026-03-28"},
+  {id:"show-ibao-64922",title:"台风商社",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64922/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64922.html",image:"https://ibaotv.com/upload/poster/25/25f28e8e4e9de71847fa44fa62557a0d.webp",added:"2026-03-28"},
+  {id:"show-ibao-65099",title:"一箱情缘",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65099/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65099.html",image:"https://ibaotv.com/upload/poster/2b/2b9d31219fed3e007943f8cb4b5e0423.webp",added:"2026-03-28"},
+  {id:"show-ibao-65063",title:"揭密最前线",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65063/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65063.html",image:"https://ibaotv.com/upload/poster/ca/ca2f1725eb0b296cf0d797b56e581dbe.webp",added:"2026-03-28"},
+  {id:"show-ibao-65114",title:"从地狱来的法官",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65114/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65114.html",image:"https://ibaotv.com/upload/poster/dc/dc51c7d9eebf86427ae06507f0ba8e54.jpg",added:"2026-03-28"},
+  {id:"show-ibao-65130",title:"妈妈朋友的儿子",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/65130/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/65130.html",image:"https://ibaotv.com/upload/poster/ed/ed750f39ef4d424f469ee53a06cf3629.jpg",added:"2026-03-28"},
+  {id:"show-ibao-64896",title:"爱情怎么翻译",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64896/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64896.html",image:"https://ibaotv.com/upload/poster/0e/0e7c767b4e9de1342a35a0fc479d36e4.webp",added:"2026-03-28"},
+  {id:"show-ibao-64873",title:"给你宇宙",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64873/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64873.html",image:"https://ibaotv.com/upload/poster/ae/aebfbee20624a7eb1ba4515c8ce04d25.webp",added:"2026-03-28"},
+  {id:"show-ibao-64888",title:"莎拉的真伪人生",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64888/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64888.html",image:"https://ibaotv.com/upload/poster/6c/6c81a7bb6237de1bdd26578d22b2a1e2.webp",added:"2026-03-28"},
+  {id:"show-ibao-64883",title:"亲爱的盗贼大人",category:"korea",url:"https://ibaotv.com/index.php/vod/play/id/64883/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64883.html",image:"https://ibaotv.com/upload/poster/38/38dba976591c51522b52bd180e3d49c6.webp",added:"2026-03-28"},
+  {id:"show-ibao-64582",title:"刑侦12",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/64582/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64582.html",image:"https://ibaotv.com/upload/poster/7d/7dffea530bfbdb63a482d33b90f58706.webp",added:"2026-03-14"},
+  {id:"show-ibao-64532",title:"夫妻的博弈",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/64532/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64532.html",image:"https://ibaotv.com/upload/poster/85/859afe4b561b1a1b5aca7ac91a7b17e9.webp",added:"2026-10-06"},
+  {id:"show-ibao-80456",title:"玫瑰战争",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/80456/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/80456.html",image:"https://ibaotv.com/upload/poster/7f/7f9620eee0128fa67116a5ec99768739.webp",added:"2026-11-08"},
+  {id:"show-ibao-79848",title:"璀璨之城",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/79848/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/79848.html",image:"https://ibaotv.com/upload/poster/0b/0bbf56c16a43c97f67088ecd0524342c.webp",added:"2026-11-08"},
+  {id:"show-ibao-64545",title:"重案解密",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/64545/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64545.html",image:"https://ibaotv.com/upload/poster/59/5937b4c53ba84f082495b75cfe2b9188.webp",added:"2026-07-31"},
+  {id:"show-ibao-64554",title:"非常检控观",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/64554/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64554.html",image:"https://ibaotv.com/upload/poster/de/dea83da44cdb6fd8c475352dc6330c19.webp",added:"2026-03-14"},
+  {id:"show-ibao-64536",title:"飞常日志2",category:"hongkong",url:"https://ibaotv.com/index.php/vod/play/id/64536/sid/1/nid/1.html",detailUrl:"https://ibaotv.com/index.php/vod/detail/id/64536.html",image:"https://ibaotv.com/upload/poster/9d/9dff7fe6f8367821c308479538262054.webp",added:"2026-07-31"},
   {id:"show-doctorx",title:"DoctorX：白色黑手党时代",category:"china",url:"https://haopianwang.com/vodplay/35181-1-1.html",detailUrl:"https://haopianwang.com/voddetail/35181.html",image:"https://p.lzp261211.com/upload/vod/20261010-1/241cefd350adc82909dd849f12d17af4.webp",added:"2026-12-10"},
   {id:"show-kankanya",title:"此刻的生活",category:"china",url:"https://www.kankanya.me/play/Pamhhk-1-1.html",detailUrl:"https://www.kankanya.me/detail/Pamhhk.html",image:"https://lovetvshow.co/pi/720/letE5tAM1yn4ethQZiOfmW/Cmh0dHBzOi8vaW1nLmR5dHQtdHVwaWFuLmNvbS91cGxvYWQvdm9kLzIwMjYxMjAzLTEvZTRlYTg1MWUxMmVhZWMyMGE2NWExMDhhNWNiMjIyMWQud2VicApoZDE.webp",added:"2026-12-20"},
-  {id:"show-kanmovie",title:"拾遗",category:"china",url:"https://www.kanmovie.com/video/www.ryzyw.com~93292?from=0&ep=1&mode=auto&line",detailUrl:"https://www.kanmovie.com/detail/www.ryzyw.com~93292",image:"https://www.kanmovie.com/api/image?url=https%3A%2F%2Fpic.ry-pic.com%2Fupload%2Fvod%2F20261220-1%2F9ddef52e9e8413b36a13b10f594a5683.jpg&w=480&ref=https%3A%2F%2Fwww.ryzyw.com%2F",added:"2026-12-15"},
-  {id:"show-dduo",title:"唐朝诡事录之长安",category:"china",url:"https://dduotv01.top/play/86255#sid=BBA&nid=1",image:"https://pic8.iqiyipic.com/image/20251106/fb/43/a_100594050_m_601_m5_560_760.jpg",added:"2026-11-12"},
+  {id:"show-dduo",title:"唐朝诡事录之长安",category:"china",url:"https://dduotv01.top/play/170318#sid=BBA&nid=1",image:"",added:"2026-11-12"},
   {id:"show-kanmovie-243400",title:"大小姐，请出马",category:"china",url:"https://www.kanmovie.com/video/xinlangapi.com~243400?from=0&ep=1&mode=auto&line=%5B%22xinlangapi.com%22%2C243400%2C%22xlyun%22%5D",detailUrl:"https://www.kanmovie.com/detail/xinlangapi.com~243400",image:"https://www.kanmovie.com/api/image?url=https%3A%2F%2Fxl.xltupian.com%2Fcover%2F9011e2602f1475135ddedb72daf6049d.jpg&w=960",added:"2026-12-23"},
   {id:"show-jisuzhuiju-578",title:"交锋",category:"china",url:"https://jisuzhuiju.com/vodplay/578-qq-10.html",detailUrl:"https://jisuzhuiju.com/detail/578.html",image:"https://vcover-vt-pic.puui.qpic.cn/vcover_vt_pic/0/mzc00200jtsx0ds1767925678519/0",added:"2026-12-23"}
 ];
@@ -28,11 +76,15 @@ const LEGACY_DEFAULTS={
 
 let shows=loadShows();
 const AUDIT_STORAGE_KEY="family-tv-watch-audit-v1";
+const AUDIT_PENDING_KEY="family-tv-watch-audit-pending-v1";
+const AUDIT_MIGRATED_KEY="family-tv-watch-audit-migrated-v1";
 const supabaseReady=Boolean(window.supabase&&window.SUPABASE_URL&&!window.SUPABASE_URL.includes("YOUR_PROJECT_REF")&&window.SUPABASE_ANON_KEY&&!window.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_"));
 const supabaseClient=supabaseReady?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
 let currentUser=null;
 let cloudShowSnapshot=new Map();
 let showsSyncPromise=null;
+let showRevision=0;
+let cloudShowsReady=Promise.resolve();
 let watchAudit=loadAudit();
 let auditPage=1;
 let auditPageSize=20;
@@ -51,8 +103,32 @@ const categoryNames={china:"中国戏",korea:"韩国戏",hongkong:"香港戏"};
 
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function loadAudit(){try{const value=JSON.parse(localStorage.getItem(AUDIT_STORAGE_KEY));return Array.isArray(value)?value:[];}catch{return [];}}
+function loadPendingAudit(){try{const value=JSON.parse(localStorage.getItem(AUDIT_PENDING_KEY));return Array.isArray(value)?value:[];}catch{return [];}}
 function saveAudit(){localStorage.setItem(AUDIT_STORAGE_KEY,JSON.stringify(watchAudit));}
-function recordWatch(show){const watchedAt=new Date().toISOString();const event={id:`watch-${crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2,12)}`}`,showId:show.id,title:show.title,category:show.category,watchedAt};watchAudit.push(event);saveAudit();}
+function queueAuditEvent(event){const pending=loadPendingAudit();if(!pending.some(item=>item.id===event.id)){pending.push(event);localStorage.setItem(AUDIT_PENDING_KEY,JSON.stringify(pending));}}
+async function syncAudit(){
+  if(!supabaseClient)return;
+  const local=loadAudit();
+  if(!localStorage.getItem(AUDIT_MIGRATED_KEY)){
+    local.forEach(queueAuditEvent);
+    localStorage.setItem(AUDIT_MIGRATED_KEY,"true");
+  }
+  const pending=loadPendingAudit();
+  if(pending.length){
+    const {error:insertError}=await supabaseClient.from("watch_history").upsert(pending.map(event=>({id:event.id,user_id:null,show_id:event.showId,title:event.title,category:event.category,watched_at:event.watchedAt})),{onConflict:"id"});
+    if(insertError)throw insertError;
+    localStorage.removeItem(AUDIT_PENDING_KEY);
+  }
+  const {data,error}=await supabaseClient.from("watch_history").select("id,show_id,title,category,watched_at").order("watched_at",{ascending:false}).limit(5000);
+  if(error)throw error;
+  watchAudit=(data||[]).map(row=>({id:row.id,showId:row.show_id,title:row.title,category:row.category,watchedAt:row.watched_at}));
+  saveAudit();renderAudit();
+}
+function recordWatch(show){
+  const event={id:`watch-${crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2,12)}`}`,showId:show.id,title:show.title,category:show.category,watchedAt:new Date().toISOString()};
+  watchAudit.push(event);saveAudit();renderAudit();
+  if(supabaseClient){queueAuditEvent(event);syncAudit().catch(error=>{console.error("观看记录云端同步失败",error);setAuditStatus(`记录已暂存在此设备；云端同步失败：${error.message}`,true);});}
+}
 function formatWatchTime(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return "";const day=String(date.getDate()).padStart(2,"0"),month=String(date.getMonth()+1).padStart(2,"0"),year=date.getFullYear();let hour=date.getHours();const suffix=hour>=12?"PM":"AM";hour=hour%12||12;return `${day}/${month}/${year} ${String(hour).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")} ${suffix}`;}
 function escapeHtml(value){return String(value??"").replace(/[&<>\'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));}
 function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||"")?value:new Date().toISOString().slice(0,10);}
@@ -68,22 +144,29 @@ function showToRow(show,index){return {id:show.id,title:show.title,category:show
 function rowToShow(row){return {id:row.id,title:row.title,category:row.category,url:row.url,detailUrl:row.detail_url||"",image:row.image||"",added:validDate(row.added)};}
 async function syncShowsFromCloud({seedIfEmpty=false}={}){
   if(!supabaseClient)return;
+  const revisionAtStart=showRevision;
   const {data,error}=await supabaseClient.from("shows").select("id,title,category,url,detail_url,image,added,sort_order").order("added",{ascending:false}).order("sort_order",{ascending:true});
   if(error)throw error;
+  if(revisionAtStart!==showRevision)return;
   if(!data?.length&&seedIfEmpty&&currentUser?.email?.toLowerCase()==="gimsheng.lee@gmail.com"){
     const {error:seedError}=await supabaseClient.from("shows").upsert(shows.map(showToRow),{onConflict:"id"});if(seedError)throw seedError;
     return syncShowsFromCloud();
   }
-  if(!data?.length)return;
+  if(!data?.length){shows=[];cloudShowSnapshot.clear();saveShows();render();return;}
   shows=data.map(rowToShow);cloudShowSnapshot=new Map(shows.map(show=>[show.id,JSON.stringify(show)]));saveShows();render();
 }
 async function saveShowsToCloud(){
   if(!supabaseClient)throw new Error("Supabase 未连接，节目修改只保存在此设备。");
   const rows=shows.map(showToRow);const {error}=await supabaseClient.from("shows").upsert(rows,{onConflict:"id"});if(error)throw error;
-  const ids=rows.map(row=>row.id);const stale=[...cloudShowSnapshot.keys()].filter(id=>!ids.includes(id));if(stale.length){const {error:deleteError}=await supabaseClient.from("shows").delete().in("id",stale);if(deleteError)throw deleteError;}
-  cloudShowSnapshot=new Map(shows.map(show=>[show.id,JSON.stringify(show)]));saveShows();
+  const ids=rows.map(row=>row.id);
+  const {data:cloudRows,error:readError}=await supabaseClient.from("shows").select("id");if(readError)throw readError;
+  const stale=(cloudRows||[]).map(row=>row.id).filter(id=>!ids.includes(id));
+  for(const id of stale){const {error:deleteError}=await supabaseClient.from("shows").delete().eq("id",id);if(deleteError)throw deleteError;}
+  const {data:verified,error:verifyError}=await supabaseClient.from("shows").select("id,title,category,url,detail_url,image,added,sort_order").order("added",{ascending:false}).order("sort_order",{ascending:true});if(verifyError)throw verifyError;
+  cloudShowSnapshot=new Map((verified||[]).map(row=>[row.id,JSON.stringify(rowToShow(row))]));
+  saveShows();
 }
-function queueCloudSave(){if(!supabaseClient){setAdminStatus("云端暂时不可用；节目已保存在此设备。",true);return;}showsSyncPromise=(showsSyncPromise||Promise.resolve()).then(saveShowsToCloud).then(()=>setAdminStatus("节目清单已保存并同步到所有设备。"),error=>{console.error("节目清单同步失败",error);setAdminStatus(`节目已保存在此设备；云端同步失败：${error.message}`,true);});}
+function queueCloudSave(){showRevision++;if(!supabaseClient){setAdminStatus("云端暂时不可用；节目已保存在此设备。",true);return;}const revision=showRevision;showsSyncPromise=(showsSyncPromise||Promise.resolve()).catch(()=>{}).then(async()=>{await cloudShowsReady;await saveShowsToCloud();if(revision===showRevision)setAdminStatus("节目清单已保存并同步到所有设备。");}).catch(error=>{console.error("节目清单同步失败",error);if(revision===showRevision)setAdminStatus(`节目已保存在此设备；云端同步失败：${error.message}`,true);});}
 
 function migrateLegacy(saved){
   const migrated=[];
@@ -119,7 +202,7 @@ function loadShows(){
       const cleaned=current.filter(item=>{
         if(item.url==="https://tv.lxyy.club/#detail")return false;
         return !(item.id==="show-2"&&item.title==="什么意思夫妇"&&item.category==="china"&&item.url===LEGACY_DEFAULTS["show-2"].url&&["2026-12-21","2026-11-12"].includes(validDate(item.added))&&["",LEGACY_DEFAULTS["show-2"].images[0]].includes(item.image||""));
-      }).map(item=>({...item,added:validDate(item.added)}));
+      }).map(item=>{const normalized={...item,added:validDate(item.added)};if(normalized.id==="show-dduo"&&normalized.title==="唐朝诡事录之长安")normalized.image="";return normalized;});
       for(const seed of DEFAULT_SHOWS){
         const existing=cleaned.find(item=>item.id===seed.id||item.url===seed.url||item.detailUrl===seed.detailUrl||resolveKnownUrl(item.url)?.id===seed.id);
         if(!existing)cleaned.push(clone(seed));
@@ -163,12 +246,24 @@ async function fetchDduoDetails(url,signal){
   if(result.code!==200||!item)throw new Error(result.msg||"多多影视没有返回节目资料");
   return {title:item.vod_name||"",image:normalizeImage(item.vod_pic,url)};
 }
+async function fetchIbaoDetails(url,signal){
+  const match=url.match(/\/vod\/(?:play|detail)\/id\/(\d+)/i);if(!match)throw new Error("无法识别小宝影院编号");
+  const detailUrl=`https://ibaotv.com/index.php/vod/detail/id/${match[1]}.html`;
+  const response=await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(detailUrl)}`,{signal,headers:{Accept:"text/html"}});
+  if(!response.ok)throw new Error(`小宝影院详情页代理返回 HTTP ${response.status}`);
+  const html=await response.text();
+  const page=new DOMParser().parseFromString(html,"text/html");
+  const title=(page.querySelector('meta[property="og:title"]')?.content||page.title||"").replace(/\s*[-_|｜].*$/," ").trim();
+  const image=normalizeImage(page.querySelector('meta[property="og:image"]')?.content||page.querySelector('meta[name="twitter:image"]')?.content||page.querySelector('img[data-original]')?.getAttribute("data-original")||"",detailUrl);
+  if(!title&&!image)throw new Error("小宝影院详情页没有返回标题或海报");
+  return {title,image,source:"小宝影院详情页",detailUrl};
+}
 function inspectImageInput(){const value=$("#imageInput").value.trim();if(!value||!supportedPageUrl(value))return;$("#urlInput").value=value;$("#imageInput").value="";lastPrefillUrl="";status("检测到这里粘贴的是节目网页，不是图片；已移到“观看网址”并开始读取。",false);prefillFromUrl(true);}
 
 function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
 function resetForm(){editingId=null;lastPrefillUrl="";prefillPromise=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。");}
 function fillForm(show){editingId=show.id;lastPrefillUrl=show.url;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image||"";$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
-function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com","jisuzhuiju.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
+function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com","jisuzhuiju.com","ibaotv.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
 function updateUrlPreview(){
   const input=$("#urlInput").value.trim();if(!input)return;
   const known=resolveKnownUrl(input);
@@ -232,7 +327,8 @@ async function prefillFromUrl(force=false){
   prefillPromise=(async()=>{
     let metadata={title:"",image:"",source:""};const errors=[];
     try{
-      if(/(^|\.)dduotv01\.top$/i.test(url.hostname)&&/\/play\/\d+/i.test(url.pathname))try{metadata=await fetchDduoDetails(url.href,controller.signal);metadata.source="网站详情接口";}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
+      if(/(^|\.)ibaotv\.com$/i.test(url.hostname)&&/\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname))try{metadata=await fetchIbaoDetails(url.href,controller.signal);}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
+      if(!metadata.title&&!metadata.image&&/(^|\.)dduotv01\.top$/i.test(url.hostname)&&/\/play\/\d+/i.test(url.pathname))try{metadata=await fetchDduoDetails(url.href,controller.signal);metadata.source="网站详情接口";}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
       if(!metadata.title&&!metadata.image)try{metadata=await readThroughPublicProxy(url.href,controller.signal);}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
       if(!metadata.title&&!metadata.image)try{const serviceUrl=`https://api.microlink.io/?url=${encodeURIComponent(url.href)}&data.title=true&data.image.url=true`;const response=await fetch(serviceUrl,{signal:controller.signal});if(!response.ok)throw new Error(`Microlink HTTP ${response.status}`);const result=await response.json();if(result.status!=="success")throw new Error(result.message||"Microlink 未返回资料");metadata={title:result.data?.title||"",image:normalizeImage(result.data?.image?.url,url.href),source:"Microlink"};}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
       if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
@@ -335,10 +431,13 @@ $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEvent
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
 $("#adminForm").addEventListener("submit",event=>{event.preventDefault();const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};if(!data.url)return;const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url||(known&&show.id===known.id));if(existing)shows=shows.map(show=>show.id===existing.id?{...show,...data,id:show.id,detailUrl:known?.detailUrl||show.detailUrl}:show);else shows.push({id:`show-${Date.now()}`,...data,detailUrl:known?.detailUrl||""});saveShows();render();queueCloudSave();resetForm();});
 
-$("#clearAudit").addEventListener("click",()=>{if(!watchAudit.length)return;if(!confirm("确定清除此设备上的观看记录吗？节目本身不会删除。"))return;watchAudit=[];saveAudit();renderAudit();});
+function setAuditStatus(message,isError=false){const node=$("#auditSyncStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
+$("#clearAudit").addEventListener("click",async()=>{if(!watchAudit.length)return;if(!confirm("确定清空所有家庭设备上的观看记录吗？节目清单不会删除。"))return;if(!supabaseClient){watchAudit=[];saveAudit();renderAudit();return;}const {error}=await supabaseClient.from("watch_history").delete().neq("id","");if(error){setAuditStatus(`清空失败：${error.message}`,true);return;}localStorage.removeItem(AUDIT_PENDING_KEY);watchAudit=[];saveAudit();renderAudit();setAuditStatus("已清空所有设备的观看记录。");});
 if(supabaseClient){
   supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error))).subscribe();
-  syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败，当前显示此设备保存的节目：${error.message}`,true);});
+  supabaseClient.channel("family-tv-watch-history-live").on("postgres_changes",{event:"*",schema:"public",table:"watch_history"},()=>syncAudit().catch(error=>{console.error("观看记录实时同步失败",error);setAuditStatus(`云端同步失败：${error.message}`,true);})).subscribe();
+  cloudShowsReady=syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败，当前显示此设备保存的节目：${error.message}`,true);});
+  syncAudit().catch(error=>{console.error("读取观看记录失败",error);setAuditStatus(`观看记录暂时无法同步：${error.message}`,true);});
 }
 updateAdminAccess();
 
