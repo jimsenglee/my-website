@@ -278,7 +278,8 @@ function isShowPageUrl(value){
     const url=new URL(value);
     if(!supportedPageUrl(value))return false;
     if(/(^|\.)ibaotv\.com$/i.test(url.hostname))return /\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname);
-    return /\/(?:vodplay|voddetail|play|detail|video)\//i.test(url.pathname);
+    // Other supported sites also have short share-page URLs (for example /a/...), not just /detail/.
+    return !/\.(?:avif|gif|jpe?g|png|webp|svg)$/i.test(url.pathname)&&!/^\/api\/image\b/i.test(url.pathname);
   }catch{return false;}
 }
 function posterUrlFromPaste(value,html=""){
@@ -289,27 +290,94 @@ function posterUrlFromPaste(value,html=""){
   const image=documentPage?.querySelector("img[src],img[data-src],img[data-original]");
   const imageValue=image?.getAttribute("src")||image?.getAttribute("data-src")||image?.getAttribute("data-original")||"";
   const candidate=direct||imageValue||plain||pasted.match(/\]\((https?:\/\/[^\s)]+)\)/i)?.[1]||pasted.match(/^<((?:https?:\/\/)[^>]+)>$/i)?.[1]||pasted;
+  if(!candidate)return "";
   try{const url=new URL(candidate,location.href);if(["http:","https:"].includes(url.protocol))return url.href;}catch{}
   return candidate;
 }
+let pastedPosterData="";
+let posterProcessing=false;
+let posterPasteRevision=0;
+function setPosterPreview(image="",message=""){
+  const preview=$("#posterPreview");
+  preview.hidden=!image;
+  preview.querySelector("img").src=image||"";
+  preview.querySelector("span").textContent=message;
+}
+function clearPastedPoster(){
+  posterPasteRevision++;
+  pastedPosterData="";
+  posterProcessing=false;
+  $("#saveButton").disabled=false;
+  $("#posterFileInput").value="";
+  setPosterPreview();
+}
+async function compressPoster(file){
+  if(!file.type.startsWith("image/"))throw new Error("剪贴板没有图片");
+  if(file.size>15*1024*1024)throw new Error("图片太大，请选择小于 15 MB 的图片");
+  const bitmap=await createImageBitmap(file);
+  try{
+    const canvas=document.createElement("canvas");
+    const context=canvas.getContext("2d");
+    if(!context)throw new Error("浏览器无法处理这张图片");
+    // Keep inline posters small enough to sync in the existing cloud catalogue without extra storage setup.
+    for(const maxWidth of [420,320,240,180]){
+      const scale=Math.min(1,maxWidth/bitmap.width,630/bitmap.height);
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      for(const quality of [0.72,0.5,0.3]){
+        const result=canvas.toDataURL("image/webp",quality);
+        if(result.startsWith("data:image/webp;")&&result.length<=80000)return result;
+      }
+    }
+    throw new Error("这张图片无法压缩到云端允许的大小，请改用图片网址");
+  }finally{bitmap.close();}
+}
+async function usePosterFile(file){
+  const revision=++posterPasteRevision;
+  posterProcessing=true;
+  $("#saveButton").disabled=true;
+  status("正在处理粘贴的图片，请稍候…");
+  try{
+    const data=await compressPoster(file);
+    if(revision!==posterPasteRevision)return;
+    pastedPosterData=data;
+    $("#imageInput").value="";
+    setPosterPreview(data,"已粘贴图片；点击“保存节目”后会同步到所有设备。");
+    status("图片已准备好；点击“保存节目”后会同步到所有设备。");
+  }catch(error){
+    if(revision!==posterPasteRevision)return;
+    status(`图片粘贴失败：${error.message}`,true);
+  }finally{
+    if(revision===posterPasteRevision){posterProcessing=false;$("#saveButton").disabled=false;}
+  }
+}
 function handlePosterPaste(event){
   const clipboard=event.clipboardData;
+  const file=Array.from(clipboard?.items||[]).find(item=>item.kind==="file"&&item.type.startsWith("image/"))?.getAsFile()||Array.from(clipboard?.files||[]).find(item=>item.type.startsWith("image/"));
+  if(file){event.preventDefault();usePosterFile(file);return;}
   const pasted=posterUrlFromPaste(clipboard?.getData("text/plain"),clipboard?.getData("text/html"));
-  if(!pasted)return;
+  if(/^https?:\/\//i.test(pasted)){
+    event.preventDefault();
+    clearPastedPoster();
+    const input=event.currentTarget;
+    input.value=pasted;
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    return;
+  }
   event.preventDefault();
-  const input=event.currentTarget;
-  input.value=pasted;
-  input.dispatchEvent(new Event("input",{bubbles:true}));
+  status("没有检测到图片或图片网址。请复制图片本身，或粘贴以 http 开头的图片网址。",true);
 }
 function inspectImageInput(){
+  if(pastedPosterData||posterProcessing)clearPastedPoster();
   const value=$("#imageInput").value.trim();
-  if(isShowPageUrl(value))status("检测到节目网页链接。点击“读取节目名称和海报”可从这页读取海报；已填写的观看网址不会被替换。",false);
+  if(isShowPageUrl(value))status("这是节目网页，不是图片。点击“读取节目名称和海报”尝试读取；若来源网站阻止读取，请粘贴图片本身或图片网址。",false);
   else if(value)status("海报网址已填写。保存后会使用此图片；若图片不可访问，卡片会显示节目名称。",false);
 }
 
 function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
-function resetForm(){editingId=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("可直接保存观看网址；需要自动填写时，点击“读取节目名称和海报”。");}
-function fillForm(show){editingId=show.id;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image||"";$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
+function resetForm(){clearPastedPoster();editingId=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("可直接保存观看网址；需要自动填写时，点击“读取节目名称和海报”。");}
+function fillForm(show){clearPastedPoster();editingId=show.id;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image?.startsWith("data:image/")?"":show.image||"";if(show.image?.startsWith("data:image/"))setPosterPreview(show.image,"当前海报是已保存的图片。留空会保留；粘贴新图片或网址可替换。");$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
 function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com","jisuzhuiju.com","ibaotv.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
 function updateUrlPreview(){
   const input=$("#urlInput").value.trim();
@@ -461,14 +529,17 @@ $("#fetchButton").addEventListener("click",()=>prefillFromUrl(true));
 $("#urlInput").addEventListener("input",updateUrlPreview);
 $("#imageInput").addEventListener("input",inspectImageInput);
 $("#imageInput").addEventListener("paste",handlePosterPaste);
+$("#posterFileInput").addEventListener("change",event=>{const file=event.target.files?.[0];if(file)usePosterFile(file);});
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
 $("#adminForm").addEventListener("submit",event=>{
   event.preventDefault();
   if(!catalogLoaded){setAdminStatus("正在读取云端节目清单，请稍后保存。",true);return;}
+  if(posterProcessing){status("图片还在处理，请稍候再保存。",true);return;}
   const url=$("#urlInput").value.trim();if(!url)return;
   const pastedImage=$("#imageInput").value.trim();
-  const image=isShowPageUrl(pastedImage)?(editingId?shows.find(show=>show.id===editingId)?.image||"":""):pastedImage;
+  const previousImage=editingId?shows.find(show=>show.id===editingId)?.image||"":"";
+  const image=pastedPosterData|| (isShowPageUrl(pastedImage)?previousImage:pastedImage|| (previousImage.startsWith("data:image/")?previousImage:""));
   if(isShowPageUrl(pastedImage))status("海报栏是节目网页而非图片；已保存观看网址，并保留原海报（如有）。",true);
   const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);
   const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image};
