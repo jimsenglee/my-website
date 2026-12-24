@@ -58,13 +58,11 @@ const DEFAULT_SHOWS = [
   {id:"show-jisuzhuiju-578",title:"交锋",category:"china",url:"https://jisuzhuiju.com/vodplay/578-qq-10.html",detailUrl:"https://jisuzhuiju.com/detail/578.html",image:"https://vcover-vt-pic.puui.qpic.cn/vcover_vt_pic/0/mzc00200jtsx0ds1767925678519/0",added:"2026-12-23"}
 ];
 const KNOWN_URLS = [
-  {pattern:/^https?:\/\/(?:www\.)?haopianwang\.com\/(?:vodplay|voddetail)\/35181(?:-\d+-\d+)?\.html(?:[?#].*)?$/i,show:DEFAULT_SHOWS[0]},
-  {pattern:/^https?:\/\/(?:www\.)?dduotv01\.top\/(?:play|detail)\/86255(?:[/?#]|$)/i,show:DEFAULT_SHOWS[3]},
-  {pattern:/^https?:\/\/(?:www\.)?kankanya\.me\/(?:play|detail)\/(?:Pamhhk|xMmh)(?:-\d+-\d+)?(?:\.html)?(?:[?#].*)?$/i,show:DEFAULT_SHOWS[1]},
-  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/www\.ryzyw\.com~93292(?:$|[?#])/i,show:DEFAULT_SHOWS[2]},
-  {pattern:/^https?:\/\/(?:www\.)?jisuzhuiju\.com\/(?:vodplay|detail)\/578(?:-[^/]+)?(?:\.html)?(?:[?#].*)?$/i,show:DEFAULT_SHOWS[5]},
-  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/xinlangapi\.com~243400(?:$|[?#])/i,show:DEFAULT_SHOWS[4]},
-  {pattern:/^https?:\/\/(?:www\.)?jisuzhuiju\.com\/detail\/578\.html(?:[?#].*)?$/i,show:DEFAULT_SHOWS[5]}
+  {pattern:/^https?:\/\/(?:www\.)?haopianwang\.com\/(?:vodplay|voddetail)\/35181(?:-\d+-\d+)?\.html(?:[?#].*)?$/i,id:"show-doctorx"},
+  {pattern:/^https?:\/\/(?:www\.)?dduotv01\.top\/(?:play|detail)\/170318(?:[/?#]|$)/i,id:"show-dduo"},
+  {pattern:/^https?:\/\/(?:www\.)?kankanya\.me\/(?:play|detail)\/Pamhhk(?:-\d+-\d+)?(?:\.html)?(?:[?#].*)?$/i,id:"show-kankanya"},
+  {pattern:/^https?:\/\/(?:www\.)?jisuzhuiju\.com\/(?:vodplay|detail)\/578(?:-[^/]+)?(?:\.html)?(?:[?#].*)?$/i,id:"show-jisuzhuiju-578"},
+  {pattern:/^https?:\/\/(?:www\.)?kanmovie\.com\/(?:video|detail)\/xinlangapi\.com~243400(?:$|[?#])/i,id:"show-kanmovie-243400"}
 ];
 const LEGACY_IDS={"show-1":"show-doctorx","show-3":"show-kankanya","show-5":"show-kanmovie","show-2":"show-dduo"};
 const LEGACY_DEFAULTS={
@@ -74,7 +72,7 @@ const LEGACY_DEFAULTS={
   "show-2":{title:"什么意思夫妇",url:"https://dduotv01.top/play/169979#sid=BBA&nid=1",dates:["2026-12-21","2026-11-12"],images:[""]}
 };
 
-let shows=loadShows();
+let shows=[];
 const AUDIT_STORAGE_KEY="family-tv-watch-audit-v1";
 const AUDIT_PENDING_KEY="family-tv-watch-audit-pending-v1";
 const AUDIT_MIGRATED_KEY="family-tv-watch-audit-migrated-v1";
@@ -85,6 +83,8 @@ let cloudShowSnapshot=new Map();
 let showsSyncPromise=null;
 let showRevision=0;
 let cloudShowsReady=Promise.resolve();
+let catalogLoaded=false;
+let pendingShowChanges=0;
 let watchAudit=loadAudit();
 let auditPage=1;
 let auditPageSize=20;
@@ -139,34 +139,42 @@ function categoryFallback(category){const prefix=categoryNames[category]||"节�
 function saveShows(){localStorage.setItem(STORAGE_KEY,JSON.stringify(shows));}
 function setAdminStatus(message,isError=false){const node=$("#adminStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
 function hasAdminAccess(){return true;}
-function updateAdminAccess(){$("#adminForm").classList.remove("admin-locked");$("#adminForm").querySelectorAll("input,select,button").forEach(control=>control.disabled=false);$("#startReorder").disabled=false;$("#manageList").querySelectorAll("button").forEach(button=>button.disabled=false);}
-function showToRow(show,index){return {id:show.id,title:show.title,category:show.category,url:show.url,detail_url:show.detailUrl||null,image:show.image||null,added:validDate(show.added),sort_order:index,created_by:currentUser?.id||null};}
+function updateAdminAccess(){const ready=Boolean(supabaseClient&&catalogLoaded);$("#adminForm").classList.toggle("admin-locked",!ready);$("#adminForm").querySelectorAll("input,select,button").forEach(control=>control.disabled=!ready);$("#startReorder").disabled=!ready;$("#manageList").querySelectorAll("button").forEach(button=>button.disabled=!ready);}
+function showToRow(show,index){return {id:show.id,title:show.title,category:show.category,url:show.url,detail_url:show.detailUrl||null,image:show.image||null,added:validDate(show.added),sort_order:index};}
 function rowToShow(row){return {id:row.id,title:row.title,category:row.category,url:row.url,detailUrl:row.detail_url||"",image:row.image||"",added:validDate(row.added)};}
-async function syncShowsFromCloud({seedIfEmpty=false}={}){
+async function syncShowsFromCloud(){
   if(!supabaseClient)return;
   const revisionAtStart=showRevision;
   const {data,error}=await supabaseClient.from("shows").select("id,title,category,url,detail_url,image,added,sort_order").order("added",{ascending:false}).order("sort_order",{ascending:true});
   if(error)throw error;
-  if(revisionAtStart!==showRevision)return;
-  if(!data?.length&&seedIfEmpty&&currentUser?.email?.toLowerCase()==="gimsheng.lee@gmail.com"){
-    const {error:seedError}=await supabaseClient.from("shows").upsert(shows.map(showToRow),{onConflict:"id"});if(seedError)throw seedError;
-    return syncShowsFromCloud();
-  }
-  if(!data?.length){shows=[];cloudShowSnapshot.clear();saveShows();render();return;}
-  shows=data.map(rowToShow);cloudShowSnapshot=new Map(shows.map(show=>[show.id,JSON.stringify(show)]));saveShows();render();
+  if(revisionAtStart!==showRevision||pendingShowChanges)return;
+  shows=(data||[]).map(rowToShow);
+  catalogLoaded=true;
+  saveShows();render();
 }
-async function saveShowsToCloud(){
-  if(!supabaseClient)throw new Error("Supabase 未连接，节目修改只保存在此设备。");
-  const rows=shows.map(showToRow);const {error}=await supabaseClient.from("shows").upsert(rows,{onConflict:"id"});if(error)throw error;
-  const ids=rows.map(row=>row.id);
-  const {data:cloudRows,error:readError}=await supabaseClient.from("shows").select("id");if(readError)throw readError;
-  const stale=(cloudRows||[]).map(row=>row.id).filter(id=>!ids.includes(id));
-  for(const id of stale){const {error:deleteError}=await supabaseClient.from("shows").delete().eq("id",id);if(deleteError)throw deleteError;}
-  const {data:verified,error:verifyError}=await supabaseClient.from("shows").select("id,title,category,url,detail_url,image,added,sort_order").order("added",{ascending:false}).order("sort_order",{ascending:true});if(verifyError)throw verifyError;
-  cloudShowSnapshot=new Map((verified||[]).map(row=>[row.id,JSON.stringify(rowToShow(row))]));
-  saveShows();
+function queueCloudSave(change){
+  if(!supabaseClient||!catalogLoaded){setAdminStatus("云端尚未连接，请稍后重试。",true);return;}
+  const revision=++showRevision;
+  pendingShowChanges++;
+  setAdminStatus("正在同步节目清单…");
+  showsSyncPromise=(showsSyncPromise||Promise.resolve()).catch(()=>{}).then(async()=>{
+    let saved=false;
+    try{
+      await cloudShowsReady;
+      const {data,error}=await change();
+      if(error)throw error;
+      if(Array.isArray(data)&&!data.length)throw new Error("云端未确认修改，请重试。");
+      saved=true;
+    }catch(error){
+      console.error("节目清单同步失败",error);
+      if(revision===showRevision)setAdminStatus(`云端同步失败：${error.message}`,true);
+    }finally{pendingShowChanges--;}
+    if(!pendingShowChanges){
+      try{await syncShowsFromCloud();if(saved&&revision===showRevision)setAdminStatus("节目清单已保存并同步到所有设备。");}
+      catch(error){console.error("读取最新节目清单失败",error);if(revision===showRevision)setAdminStatus(`无法确认最新清单：${error.message}`,true);}
+    }
+  });
 }
-function queueCloudSave(){showRevision++;if(!supabaseClient){setAdminStatus("云端暂时不可用；节目已保存在此设备。",true);return;}const revision=showRevision;showsSyncPromise=(showsSyncPromise||Promise.resolve()).catch(()=>{}).then(async()=>{await cloudShowsReady;await saveShowsToCloud();if(revision===showRevision)setAdminStatus("节目清单已保存并同步到所有设备。");}).catch(error=>{console.error("节目清单同步失败",error);if(revision===showRevision)setAdminStatus(`节目已保存在此设备；云端同步失败：${error.message}`,true);});}
 
 function migrateLegacy(saved){
   const migrated=[];
@@ -214,7 +222,7 @@ function loadShows(){
   }catch(error){console.warn("无法读取已保存的节目资料",error);}
   const initial=clone(DEFAULT_SHOWS);localStorage.setItem(STORAGE_KEY,JSON.stringify(initial));return initial;
 }
-function resolveKnownUrl(value){try{const url=new URL(value);return KNOWN_URLS.find(item=>item.pattern.test(url.href))?.show||null;}catch{return null;}}
+function resolveKnownUrl(value){try{const url=new URL(value);const entry=KNOWN_URLS.find(item=>item.pattern.test(url.href));return entry?DEFAULT_SHOWS.find(show=>show.id===entry.id)||null:null;}catch{return null;}}
 function mergeDefaultShows(saved){
   const merged=(saved||[]).filter(item=>item.url!=="https://tv.lxyy.club/#detail").map(item=>({...item,added:validDate(item.added)}));
   for(const seed of DEFAULT_SHOWS){
@@ -249,27 +257,25 @@ async function fetchDduoDetails(url,signal){
 async function fetchIbaoDetails(url,signal){
   const match=url.match(/\/vod\/(?:play|detail)\/id\/(\d+)/i);if(!match)throw new Error("无法识别小宝影院编号");
   const detailUrl=`https://ibaotv.com/index.php/vod/detail/id/${match[1]}.html`;
-  const response=await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(detailUrl)}`,{signal,headers:{Accept:"text/html"}});
-  if(!response.ok)throw new Error(`小宝影院详情页代理返回 HTTP ${response.status}`);
-  const html=await response.text();
-  const page=new DOMParser().parseFromString(html,"text/html");
-  const title=(page.querySelector('meta[property="og:title"]')?.content||page.title||"").replace(/\s*[-_|｜].*$/," ").trim();
-  const image=normalizeImage(page.querySelector('meta[property="og:image"]')?.content||page.querySelector('meta[name="twitter:image"]')?.content||page.querySelector('img[data-original]')?.getAttribute("data-original")||"",detailUrl);
+  const serviceUrl=`https://api.microlink.io/?url=${encodeURIComponent(detailUrl)}`;
+  const response=await fetch(serviceUrl,{signal});
+  if(!response.ok)throw new Error(`海报读取服务返回 HTTP ${response.status}`);
+  const result=await response.json();
+  if(result.status!=="success")throw new Error(result.message||"海报读取服务未返回节目资料");
+  const title=(result.data?.title||"").replace(/\s*[-_|｜].*$/," ").trim();
+  const image=normalizeImage(result.data?.image?.url,detailUrl);
   if(!title&&!image)throw new Error("小宝影院详情页没有返回标题或海报");
   return {title,image,source:"小宝影院详情页",detailUrl};
 }
-function inspectImageInput(){const value=$("#imageInput").value.trim();if(!value||!supportedPageUrl(value))return;$("#urlInput").value=value;$("#imageInput").value="";lastPrefillUrl="";status("检测到这里粘贴的是节目网页，不是图片；已移到“观看网址”并开始读取。",false);prefillFromUrl(true);}
+function inspectImageInput(){const value=$("#imageInput").value.trim();if(!value||!supportedPageUrl(value))return;$("#urlInput").value=value;$("#imageInput").value="";status("检测到这里粘贴的是节目网页，已移到观看网址。点击“读取节目名称和海报”后才会读取。",false);}
 
 function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
-function resetForm(){editingId=null;lastPrefillUrl="";prefillPromise=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。");}
-function fillForm(show){editingId=show.id;lastPrefillUrl=show.url;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image||"";$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
+function resetForm(){editingId=null;$("#adminForm").reset();$("#categoryInput").value=currentCategory;$("#dateInput").value=new Date().toISOString().slice(0,10);$("#titleInput").required=false;status("可直接保存观看网址；需要自动填写时，点击“读取节目名称和海报”。");}
+function fillForm(show){editingId=show.id;$("#titleInput").value=show.title;$("#categoryInput").value=show.category;$("#dateInput").value=validDate(show.added);$("#urlInput").value=show.url;$("#imageInput").value=show.image||"";$("#adminForm").scrollIntoView({behavior:"smooth",block:"start"});}
 function supportedPageUrl(value){try{const url=new URL(value);return ["haopianwang.com","dduotv01.top","kankanya.me","kanmovie.com","jisuzhuiju.com","ibaotv.com"].some(host=>url.hostname.toLowerCase()===host||url.hostname.toLowerCase()===`www.${host}`);}catch{return false;}}
 function updateUrlPreview(){
-  const input=$("#urlInput").value.trim();if(!input)return;
-  const known=resolveKnownUrl(input);
-  if(known){$("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;if(!editingId)$("#dateInput").value=known.added;status(`已识别“${known.title}”，标题和海报已填入。`);return;}
-  let valid=false;try{const u=new URL(input);valid=["http:","https:"].includes(u.protocol);}catch{}
-  if(valid)status("网址已保留。正在等待读取；点击按钮可立即重试。读取失败时不会覆盖您已填写的名称或海报。");
+  const input=$("#urlInput").value.trim();
+  if(input)status("网址已保留。可直接保存；需要读取名称和海报时请点击按钮，已有名称和海报不会因换网址而清空。");
 }
 function playerUrlForPage(url,known){
   if(!/\/(?:detail|voddetail)\//i.test(url.pathname))return url.href;
@@ -309,44 +315,29 @@ async function readThroughPublicProxy(url,signal){
   }
   throw new Error(errors.join("；")||"公开读取服务不可用");
 }
-async function prefillFromUrl(force=false){
+async function prefillFromUrl(){
   const input=$("#urlInput").value.trim();if(!input)return false;
   let url;try{url=new URL(input);if(!["http:","https:"].includes(url.protocol))throw new Error();}catch{status("请先输入有效的观看网址。",true);return false;}
-  if(!force&&lastPrefillUrl===url.href)return prefillPromise||true;
-  lastPrefillUrl=url.href;
-  const known=resolveKnownUrl(url.href);
-  if(known){
-    $("#titleInput").value=known.title;$("#imageInput").value=known.image;$("#categoryInput").value=known.category;
-    if(!editingId)$("#dateInput").value=known.added;
-    if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
-    status("已用已确认的公开资料填写标题和海报。保存时使用播放器网址。");return true;
-  }
-  if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,null);
-  const button=$("#fetchButton");button.disabled=true;button.textContent="正在读取…";status("正在从节目公开页面读取标题和海报，请稍候…");
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),18000);
-  prefillPromise=(async()=>{
-    let metadata={title:"",image:"",source:""};const errors=[];
-    try{
-      if(/(^|\.)ibaotv\.com$/i.test(url.hostname)&&/\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname))try{metadata=await fetchIbaoDetails(url.href,controller.signal);}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
-      if(!metadata.title&&!metadata.image&&/(^|\.)dduotv01\.top$/i.test(url.hostname)&&/\/play\/\d+/i.test(url.pathname))try{metadata=await fetchDduoDetails(url.href,controller.signal);metadata.source="网站详情接口";}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
-      if(!metadata.title&&!metadata.image)try{metadata=await readThroughPublicProxy(url.href,controller.signal);}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
-      if(!metadata.title&&!metadata.image)try{const serviceUrl=`https://api.microlink.io/?url=${encodeURIComponent(url.href)}&data.title=true&data.image.url=true`;const response=await fetch(serviceUrl,{signal:controller.signal});if(!response.ok)throw new Error(`Microlink HTTP ${response.status}`);const result=await response.json();if(result.status!=="success")throw new Error(result.message||"Microlink 未返回资料");metadata={title:result.data?.title||"",image:normalizeImage(result.data?.image?.url,url.href),source:"Microlink"};}catch(error){if(error.name==="AbortError")throw error;errors.push(error.message);}
-      if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
-      const expectedInput=/\/(?:detail|voddetail)\//i.test(url.pathname)?playerUrlForPage(url,known):input;
-      if($("#urlInput").value.trim()!==expectedInput){status("观看网址已更改，旧读取结果已忽略。正在等待新网址的结果。",true);return false;}
-      const currentTitle=$("#titleInput").value.trim();const currentImage=$("#imageInput").value.trim();
-      const fallback=categoryFallback($("#categoryInput").value);
-      const title=metadata.title?(currentTitle===lastAutoTitle||!currentTitle||currentTitle.startsWith(`${categoryNames[$("#categoryInput").value]} `)?metadata.title:currentTitle):(currentTitle||fallback);
-      const image=metadata.image?(currentImage===lastAutoImage||!currentImage?metadata.image:currentImage):currentImage;
-      $("#titleInput").value=title;$("#imageInput").value=image;lastAutoTitle=metadata.title||"";lastAutoImage=metadata.image||"";
-      if(metadata.title&&metadata.image)status(`成功：已从${metadata.source||"公开页面"}读取标题和海报。`);
-      else if(metadata.title)status("部分成功：已读取标题；没有取得海报，海报将显示节目名称。",true);
-      else if(metadata.image)status(`部分成功：已读取海报；名称使用“${title}”。`);
-      else status(`未能从公开页面取得资料（${errors.slice(0,2).join("；")||"页面未提供元数据"}）。网址已保留；名称为“${title}”，海报${image?"保留已有图片":"显示节目名称"}。`,true);
-      return Boolean(metadata.title||metadata.image);
-    }catch(error){const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);$("#titleInput").value=title;status(`${error.name==="AbortError"?"读取超时":"读取失败"}：${error.message}。已保留观看网址及您手动填写的内容；名称使用“${title}”。`,true);return false;
-    }finally{clearTimeout(timeout);button.disabled=false;button.textContent="读取节目名称和海报";prefillPromise=null;}
-  })();return prefillPromise;
+  const originalEditingId=editingId;
+  const button=$("#fetchButton");button.disabled=true;button.textContent="正在读取…";status("正在读取公开的节目名称和海报…");
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
+  try{
+    let metadata={title:"",image:"",source:""};
+    const known=resolveKnownUrl(url.href);
+    if(known)metadata={title:known.title,image:known.image,source:"已确认的公开资料"};
+    else if(/(^|\.)ibaotv\.com$/i.test(url.hostname)&&/\/vod\/(?:play|detail)\/id\/\d+/i.test(url.pathname))metadata=await fetchIbaoDetails(url.href,controller.signal);
+    else if(/(^|\.)dduotv01\.top$/i.test(url.hostname)&&/\/play\/\d+/i.test(url.pathname))metadata=await fetchDduoDetails(url.href,controller.signal);
+    else metadata=await readThroughPublicProxy(url.href,controller.signal);
+    if($("#urlInput").value.trim()!==input||editingId!==originalEditingId){status("网址或编辑内容已更改，忽略旧的读取结果。");return false;}
+    if(metadata.title&&!editingId&&(!$("#titleInput").value.trim()||/^(?:中国戏|韩国戏|香港戏) \d+$/.test($("#titleInput").value.trim())))$("#titleInput").value=metadata.title;
+    if(metadata.image&&!$("#imageInput").value.trim())$("#imageInput").value=metadata.image;
+    if(known&&!editingId)$("#dateInput").value=known.added;
+    if(/\/vod\/detail\/id\/\d+\.html/i.test(url.pathname)&&/(^|\.)ibaotv\.com$/i.test(url.hostname))$("#urlInput").value=url.href.replace(/\/vod\/detail\/id\/(\d+)\.html/i,"/vod/play/id/$1/sid/1/nid/1.html");
+    else if(/\/(?:detail|voddetail)\//i.test(url.pathname))$("#urlInput").value=playerUrlForPage(url,known);
+    status(metadata.title&&metadata.image?"读取成功：已找到节目名称和海报；已有内容会保留。":metadata.title||metadata.image?"已取得部分资料；其他内容可手动填写，网址可直接保存。":"没有取得资料；可手动填写，也可以直接保存网址。",!metadata.title&&!metadata.image);
+    return Boolean(metadata.title||metadata.image);
+  }catch(error){if($("#urlInput").value.trim()===input)status(`${error.name==="AbortError"?"读取超时":"读取失败"}；已有名称和海报已保留，可以直接保存网址。`,true);return false;
+  }finally{clearTimeout(timeout);button.disabled=false;button.textContent="读取节目名称和海报";}
 }
 
 function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();}else{$("#auditPanel").classList.add("hidden");$("#adminDialog").appendChild($("#auditPanel"));}}
@@ -393,9 +384,9 @@ function renderAudit(){
   $("#auditEvents").querySelector("#auditPageSize")?.addEventListener("change",event=>{auditPageSize=Number(event.target.value);auditPage=1;renderAudit();});
   $("#clearAudit").classList.toggle("hidden",!total);
 }
-function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();setAdminStatus(supabaseClient?"无需登录即可管理节目；节目清单会同步到所有设备。":"云端暂时不可用；本机管理仍可使用。",!supabaseClient);}
+function openAdmin(){if($("#auditPanel").parentElement===$("#historyPanelMount"))$("#adminDialog").appendChild($("#auditPanel"));$("#auditPanel").classList.add("hidden");$("#adminDialog").showModal();renderManageList();setAdminStatus(catalogLoaded?"无需登录即可管理节目；节目清单会同步到所有设备。":"正在读取云端节目清单…",false);}
 function startReorder(){orderBeforeReorder=clone(shows);reorderMode=true;$("#adminDialog").close();render();}
-function finishReorder(){orderBeforeReorder=null;reorderMode=false;saveShows();render();queueCloudSave();}
+function finishReorder(){orderBeforeReorder=null;reorderMode=false;saveShows();render();const rows=shows.map(showToRow);queueCloudSave(()=>supabaseClient.from("shows").upsert(rows,{onConflict:"id"}).select("id"));}
 function cancelReorder(){if(orderBeforeReorder)shows=orderBeforeReorder;orderBeforeReorder=null;reorderMode=false;render();}
 function reorder(dragId,targetId){
   if(!reorderMode||!dragId||dragId===targetId)return;const from=shows.findIndex(show=>show.id===dragId);const to=shows.findIndex(show=>show.id===targetId);
@@ -413,7 +404,7 @@ document.addEventListener("click",event=>{
   const category=event.target.closest(".category");if(category){currentCategory=category.dataset.category;render();return;}
   const card=event.target.closest("[data-open]");if(card){openShowCard(card);return;}
   const edit=event.target.closest("[data-edit]");if(edit){const show=shows.find(item=>item.id===edit.dataset.edit);if(show)fillForm(show);return;}
-  const remove=event.target.closest("[data-delete]");if(remove&&confirm("确定删除这个节目吗？")){shows=shows.filter(show=>show.id!==remove.dataset.delete);saveShows();render();queueCloudSave();return;}
+  const remove=event.target.closest("[data-delete]");if(remove&&catalogLoaded&&confirm("确定删除这个节目吗？")){const id=remove.dataset.delete;shows=shows.filter(show=>show.id!==id);saveShows();render();queueCloudSave(()=>supabaseClient.from("shows").delete().eq("id",id).select("id"));return;}
 });
 document.addEventListener("keydown",event=>{const card=event.target.closest("[data-open]");if(card&&!reorderMode&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openShowCard(card);}});
 
@@ -421,22 +412,18 @@ $("#adminButton").addEventListener("click",openAdmin);$("#closeAdmin").addEventL
 $("#toggleAudit").addEventListener("click",()=>showView("history"));
 $("#startReorder").addEventListener("click",startReorder);$("#finishReorder").addEventListener("click",finishReorder);$("#cancelReorder").addEventListener("click",cancelReorder);
 $("#fetchButton").addEventListener("click",()=>prefillFromUrl(true));
-$("#urlInput").addEventListener("input",()=>{lastPrefillUrl="";prefillPromise=null;updateUrlPreview();clearTimeout(urlInputTimer);if(supportedPageUrl($("#urlInput").value.trim()))urlInputTimer=setTimeout(()=>prefillFromUrl(),700);});
-$("#urlInput").addEventListener("change",()=>prefillFromUrl());
-$("#urlInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();prefillFromUrl(true);}});
-$("#urlInput").addEventListener("blur",()=>{if($("#urlInput").value.trim()&&lastPrefillUrl!==$("#urlInput").value.trim())prefillFromUrl();});
-$("#titleInput").addEventListener("input",()=>{if($("#titleInput").value.trim()!==lastAutoTitle)lastAutoTitle="";});
-$("#imageInput").addEventListener("input",()=>{if($("#imageInput").value.trim()!==lastAutoImage)lastAutoImage="";inspectImageInput();});
+$("#urlInput").addEventListener("input",updateUrlPreview);
+$("#imageInput").addEventListener("input",inspectImageInput);
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
-$("#adminForm").addEventListener("submit",event=>{event.preventDefault();const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};if(!data.url)return;const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url||(known&&show.id===known.id));if(existing)shows=shows.map(show=>show.id===existing.id?{...show,...data,id:show.id,detailUrl:known?.detailUrl||show.detailUrl}:show);else shows.push({id:`show-${Date.now()}`,...data,detailUrl:known?.detailUrl||""});saveShows();render();queueCloudSave();resetForm();});
+$("#adminForm").addEventListener("submit",event=>{event.preventDefault();if(!catalogLoaded){setAdminStatus("正在读取云端节目清单，请稍后保存。",true);return;}const title=$("#titleInput").value.trim()||categoryFallback($("#categoryInput").value);const url=$("#urlInput").value.trim();if(!url)return;const data={title,category:$("#categoryInput").value,added:validDate($("#dateInput").value),url,image:$("#imageInput").value.trim()};const known=resolveKnownUrl(url);const existing=editingId?shows.find(show=>show.id===editingId):shows.find(show=>show.url===url||show.detailUrl===url);const changed=existing?{...existing,...data,detailUrl:known?.detailUrl||existing.detailUrl||""}:{id:`show-${crypto.randomUUID?crypto.randomUUID():Date.now()}`,...data,detailUrl:known?.detailUrl||""};if(existing)shows=shows.map(show=>show.id===existing.id?changed:show);else shows.push(changed);saveShows();render();const row=showToRow(changed,shows.findIndex(show=>show.id===changed.id));queueCloudSave(()=>supabaseClient.from("shows").upsert(row,{onConflict:"id"}).select("id"));resetForm();});
 
 function setAuditStatus(message,isError=false){const node=$("#auditSyncStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
 $("#clearAudit").addEventListener("click",async()=>{if(!watchAudit.length)return;if(!confirm("确定清空所有家庭设备上的观看记录吗？节目清单不会删除。"))return;if(!supabaseClient){watchAudit=[];saveAudit();renderAudit();return;}const {error}=await supabaseClient.from("watch_history").delete().neq("id","");if(error){setAuditStatus(`清空失败：${error.message}`,true);return;}localStorage.removeItem(AUDIT_PENDING_KEY);watchAudit=[];saveAudit();renderAudit();setAuditStatus("已清空所有设备的观看记录。");});
 if(supabaseClient){
-  supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error))).subscribe();
+  supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>{if(!pendingShowChanges)syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error));}).subscribe();
   supabaseClient.channel("family-tv-watch-history-live").on("postgres_changes",{event:"*",schema:"public",table:"watch_history"},()=>syncAudit().catch(error=>{console.error("观看记录实时同步失败",error);setAuditStatus(`云端同步失败：${error.message}`,true);})).subscribe();
-  cloudShowsReady=syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败，当前显示此设备保存的节目：${error.message}`,true);});
+  cloudShowsReady=syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败：${error.message}`,true);});
   syncAudit().catch(error=>{console.error("读取观看记录失败",error);setAuditStatus(`观看记录暂时无法同步：${error.message}`,true);});
 }
 updateAdminAccess();

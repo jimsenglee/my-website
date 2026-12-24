@@ -42,7 +42,7 @@
     <p id="adminStatus" class="hint" role="status" aria-live="polite">无需登录即可管理节目；节目清单会同步到所有设备。</p>
     <form id="adminForm" class="admin-locked">
       <label>观看网址<input id="urlInput" type="url" required placeholder="先粘贴节目播放页或详情页网址"><button class="secondary fetch-button" id="fetchButton" type="button">读取节目名称和海报</button></label>
-      <p id="metadataStatus" class="hint" role="status" aria-live="polite">粘贴观看网址后会自动尝试读取；点击按钮可重新尝试。</p>
+      <p id="metadataStatus" class="hint" role="status" aria-live="polite">粘贴网址不会自动读取；需要名称和海报时点击上方按钮。读取失败仍可直接保存。</p>
       <label>节目名称<input id="titleInput" maxlength="100" placeholder="读取不到时可手动填写"></label>
       <label>分类<select id="categoryInput"><option value="china">中国戏</option><option value="korea">韩国戏</option><option value="hongkong">香港戏</option></select></label>
       <label>节目日期<input id="dateInput" type="date" required></label>
@@ -53,6 +53,6 @@
     <section id="auditPanel" class="audit-panel hidden" aria-label="观看记录"><h3>观看记录</h3><p class="hint">观看记录会在家庭设备间共享，无需登录。</p><div id="auditSyncStatus" class="hint" role="status" aria-live="polite"></div><div id="auditSummary" class="audit-summary"></div><div id="auditEvents" class="audit-events"></div><button id="clearAudit" class="secondary" type="button">清空所有设备的观看记录</button></section>
     <hr><div id="manageList" class="manage-list"></div>
   </dialog>
-  <script src="app.js?v=family-catalog-20261224"></script>
+  <script src="app.js?v=family-catalog-20261224-fix2"></script>
 </body>
 </html>
