@@ -281,10 +281,30 @@ function isShowPageUrl(value){
     return /\/(?:vodplay|voddetail|play|detail|video)\//i.test(url.pathname);
   }catch{return false;}
 }
+function posterUrlFromPaste(value,html=""){
+  const pasted=String(value||"").trim();
+  const plain=pasted.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[),.;]+$/g,"")||"";
+  const direct=plain.match(/^https?:\/\/.+\.(?:avif|gif|jpe?g|png|webp|svg)(?:[?#].*)?$/i)?.[0]||"";
+  const documentPage=html?new DOMParser().parseFromString(html,"text/html"):null;
+  const image=documentPage?.querySelector("img[src],img[data-src],img[data-original]");
+  const imageValue=image?.getAttribute("src")||image?.getAttribute("data-src")||image?.getAttribute("data-original")||"";
+  const candidate=direct||imageValue||plain||pasted.match(/\]\((https?:\/\/[^\s)]+)\)/i)?.[1]||pasted.match(/^<((?:https?:\/\/)[^>]+)>$/i)?.[1]||pasted;
+  try{const url=new URL(candidate,location.href);if(["http:","https:"].includes(url.protocol))return url.href;}catch{}
+  return candidate;
+}
+function handlePosterPaste(event){
+  const clipboard=event.clipboardData;
+  const pasted=posterUrlFromPaste(clipboard?.getData("text/plain"),clipboard?.getData("text/html"));
+  if(!pasted)return;
+  event.preventDefault();
+  const input=event.currentTarget;
+  input.value=pasted;
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+}
 function inspectImageInput(){
   const value=$("#imageInput").value.trim();
-  if(isShowPageUrl(value))status("这里是节目网页，不是海报图片网址。点击“读取节目名称和海报”可尝试取得图片；不会自动读取或更改观看网址。",false);
-  else if(value)status("海报图片网址已保留。保存后会显示该图片；若图片失效则显示节目名称。");
+  if(isShowPageUrl(value))status("检测到节目网页链接。点击“读取节目名称和海报”可从这页读取海报；已填写的观看网址不会被替换。",false);
+  else if(value)status("海报网址已填写。保存后会使用此图片；若图片不可访问，卡片会显示节目名称。",false);
 }
 
 function status(message,isError=false){const node=$("#metadataStatus");if(!node)return;node.textContent=message;node.classList.toggle("error",isError);}
@@ -336,7 +356,8 @@ async function readThroughPublicProxy(url,signal){
 async function prefillFromUrl(){
   const watchUrl=$("#urlInput").value.trim();
   const pastedPage=$("#imageInput").value.trim();
-  const fromImageField=!watchUrl&&isShowPageUrl(pastedPage);
+  // A page pasted in the poster field is an explicit metadata source, even when a player URL is already present.
+  const fromImageField=isShowPageUrl(pastedPage);
   const input=fromImageField?pastedPage:watchUrl;
   if(!input){status("请先输入观看网址；海报栏需要图片直链。",true);return false;}
   let url;try{url=new URL(input);if(!["http:","https:"].includes(url.protocol))throw new Error();}catch{status("请先输入有效的节目网址。",true);return false;}
@@ -439,6 +460,7 @@ $("#startReorder").addEventListener("click",startReorder);$("#finishReorder").ad
 $("#fetchButton").addEventListener("click",()=>prefillFromUrl(true));
 $("#urlInput").addEventListener("input",updateUrlPreview);
 $("#imageInput").addEventListener("input",inspectImageInput);
+$("#imageInput").addEventListener("paste",handlePosterPaste);
 $("#resetButton").addEventListener("click",resetForm);$("#searchInput").addEventListener("input",render);
 $("#today").textContent=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric"}).format(new Date());
 $("#adminForm").addEventListener("submit",event=>{
