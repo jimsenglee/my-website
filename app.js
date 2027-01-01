@@ -106,28 +106,62 @@ function loadAudit(){try{const value=JSON.parse(localStorage.getItem(AUDIT_STORA
 function loadPendingAudit(){try{const value=JSON.parse(localStorage.getItem(AUDIT_PENDING_KEY));return Array.isArray(value)?value:[];}catch{return [];}}
 function saveAudit(){localStorage.setItem(AUDIT_STORAGE_KEY,JSON.stringify(watchAudit));}
 function queueAuditEvent(event){const pending=loadPendingAudit();if(!pending.some(item=>item.id===event.id)){pending.push(event);localStorage.setItem(AUDIT_PENDING_KEY,JSON.stringify(pending));}}
-async function syncAudit(){
-  if(!supabaseClient)return;
-  const local=loadAudit();
+let auditSyncPromise=null;
+let auditSyncRequested=false;
+let auditClearing=false;
+function auditSyncError(error){
+  if(error.code==="42501"||/row-level security/i.test(error.message||""))return "云端权限尚未允许免登录共享，请应用观看记录数据库迁移。此设备未上传的记录会保留并重试。";
+  return `观看记录同步失败：${error.message||"网络暂时不可用"}。未上传的记录已保留，联网后会重试。`;
+}
+async function syncAuditOnce(){
+  setAuditStatus("正在同步所有设备的观看记录…");
   if(!localStorage.getItem(AUDIT_MIGRATED_KEY)){
-    local.forEach(queueAuditEvent);
+    loadAudit().forEach(queueAuditEvent);
     localStorage.setItem(AUDIT_MIGRATED_KEY,"true");
   }
+  let uploadError=null;
   const pending=loadPendingAudit();
-  if(pending.length){
-    const {error:insertError}=await supabaseClient.from("watch_history").upsert(pending.map(event=>({id:event.id,user_id:null,show_id:event.showId,title:event.title,category:event.category,watched_at:event.watchedAt})),{onConflict:"id"});
-    if(insertError)throw insertError;
-    localStorage.removeItem(AUDIT_PENDING_KEY);
+  for(let offset=0;offset<pending.length;offset+=100){
+    const batch=pending.slice(offset,offset+100);
+    const {data,error}=await supabaseClient.from("watch_history").upsert(batch.map(event=>({id:event.id,user_id:null,show_id:event.showId,title:event.title,category:event.category,watched_at:event.watchedAt})),{onConflict:"id"}).select("id");
+    if(error){uploadError=error;break;}
+    const confirmed=new Set((data||[]).map(row=>row.id));
+    // A click may have queued another event while this request was in flight.
+    // Remove only the IDs the server acknowledged, never the entire current queue.
+    localStorage.setItem(AUDIT_PENDING_KEY,JSON.stringify(loadPendingAudit().filter(event=>!confirmed.has(event.id))));
+    if(batch.some(event=>!confirmed.has(event.id))){uploadError=new Error("云端未确认所有观看记录");break;}
   }
-  const {data,error}=await supabaseClient.from("watch_history").select("id,show_id,title,category,watched_at").order("watched_at",{ascending:false}).limit(5000);
-  if(error)throw error;
-  watchAudit=(data||[]).map(row=>({id:row.id,showId:row.show_id,title:row.title,category:row.category,watchedAt:row.watched_at}));
+  const rows=[];
+  for(let offset=0;offset<5000;offset+=1000){
+    const {data,error}=await supabaseClient.from("watch_history").select("id,show_id,title,category,watched_at").order("watched_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+999);
+    if(error)throw error;
+    rows.push(...(data||[]));
+    if((data||[]).length<1000)break;
+  }
+  const merged=new Map(rows.map(row=>[row.id,{id:row.id,showId:row.show_id,title:row.title,category:row.category,watchedAt:row.watched_at}]));
+  loadPendingAudit().forEach(event=>merged.set(event.id,event));
+  watchAudit=[...merged.values()];
   saveAudit();renderAudit();
+  if(uploadError)throw uploadError;
+  const waiting=loadPendingAudit().length;
+  if(waiting)setAuditStatus(`已读取共享记录；还有 ${waiting} 条本机记录等待上传。`);
+  else setAuditStatus(`已同步所有设备的观看记录（共 ${rows.length} 条）；无需登录。`);
 }
+function syncAudit(){
+  if(!supabaseClient){setAuditStatus("云端未连接，当前记录仅保存在此设备，尚未共享。",true);return Promise.resolve();}
+  if(auditClearing)return Promise.resolve();
+  auditSyncRequested=true;
+  if(auditSyncPromise)return auditSyncPromise;
+  auditSyncPromise=(async()=>{
+    do{auditSyncRequested=false;await syncAuditOnce();}while(auditSyncRequested&&!auditClearing);
+  })().catch(error=>{setAuditStatus(auditSyncError(error),true);throw error;}).finally(()=>{auditSyncPromise=null;});
+  return auditSyncPromise;
+}
+function refreshAudit(){syncAudit().catch(error=>console.error("观看记录云端同步失败",error));}
 function recordWatch(show){
   const event={id:`watch-${crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2,12)}`}`,showId:show.id,title:show.title,category:show.category,watchedAt:new Date().toISOString()};
   watchAudit.push(event);saveAudit();renderAudit();
-  if(supabaseClient){queueAuditEvent(event);syncAudit().catch(error=>{console.error("观看记录云端同步失败",error);setAuditStatus(`记录已暂存在此设备；云端同步失败：${error.message}`,true);});}
+  queueAuditEvent(event);refreshAudit();
 }
 function formatWatchTime(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return "";const day=String(date.getDate()).padStart(2,"0"),month=String(date.getMonth()+1).padStart(2,"0"),year=date.getFullYear();let hour=date.getHours();const suffix=hour>=12?"PM":"AM";hour=hour%12||12;return `${day}/${month}/${year} ${String(hour).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")} ${suffix}`;}
 function escapeHtml(value){return String(value??"").replace(/[&<>\'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));}
@@ -454,7 +488,7 @@ async function prefillFromUrl(){
   }finally{clearTimeout(timeout);button.disabled=false;button.textContent="读取节目名称和海报";}
 }
 
-function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();}else{$("#auditPanel").classList.add("hidden");$("#adminDialog").appendChild($("#auditPanel"));}}
+function showView(view){const history=view==="history";$("#browseView").classList.toggle("hidden",history);$("#historyView").classList.toggle("hidden",!history);document.querySelectorAll(".header-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));if(history){$("#historyPanelMount").appendChild($("#auditPanel"));$("#auditPanel").classList.remove("hidden");renderAudit();refreshAudit();}else{$("#auditPanel").classList.add("hidden");$("#adminDialog").appendChild($("#auditPanel"));}}
 document.querySelectorAll(".header-tab").forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
 function cardMarkup(show){
   const title=show.title||categoryFallback(show.category);const image=show.image?`<img class="show-image" src="${escapeHtml(show.image)}" alt="" loading="lazy">`:"";
@@ -552,12 +586,32 @@ $("#adminForm").addEventListener("submit",event=>{
 });
 
 function setAuditStatus(message,isError=false){const node=$("#auditSyncStatus");if(node){node.textContent=message;node.classList.toggle("error",isError);}}
-$("#clearAudit").addEventListener("click",async()=>{if(!watchAudit.length)return;if(!confirm("确定清空所有家庭设备上的观看记录吗？节目清单不会删除。"))return;if(!supabaseClient){watchAudit=[];saveAudit();renderAudit();return;}const {error}=await supabaseClient.from("watch_history").delete().neq("id","");if(error){setAuditStatus(`清空失败：${error.message}`,true);return;}localStorage.removeItem(AUDIT_PENDING_KEY);watchAudit=[];saveAudit();renderAudit();setAuditStatus("已清空所有设备的观看记录。");});
+$("#refreshAudit").addEventListener("click",refreshAudit);
+$("#clearAudit").addEventListener("click",async()=>{
+  if(!watchAudit.length||auditClearing||!confirm("确定清空所有家庭设备上的观看记录吗？节目清单不会删除。"))return;
+  auditClearing=true;$("#clearAudit").disabled=true;
+  try{
+    await auditSyncPromise?.catch(()=>{});
+    if(supabaseClient){const {error}=await supabaseClient.from("watch_history").delete().neq("id","");if(error)throw error;}
+    localStorage.removeItem(AUDIT_PENDING_KEY);
+    localStorage.setItem(AUDIT_MIGRATED_KEY,"true");
+    watchAudit=[];saveAudit();renderAudit();
+    setAuditStatus(supabaseClient?"已清空所有设备的观看记录。":"已清空此设备的本地记录；云端未连接。");
+  }catch(error){setAuditStatus(`清空失败：${error.message}`,true);}
+  finally{auditClearing=false;$("#clearAudit").disabled=false;}
+});
+window.addEventListener("online",refreshAudit);
+window.addEventListener("focus",refreshAudit);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshAudit();});
+// Realtime may disconnect while a phone sleeps. Polling also recovers missed updates.
+setInterval(()=>{if(document.visibilityState==="visible")refreshAudit();},15000);
 if(supabaseClient){
   supabaseClient.channel("family-tv-shows-live").on("postgres_changes",{event:"*",schema:"public",table:"shows"},()=>{if(!pendingShowChanges)syncShowsFromCloud().catch(error=>console.error("节目实时同步失败",error));}).subscribe();
-  supabaseClient.channel("family-tv-watch-history-live").on("postgres_changes",{event:"*",schema:"public",table:"watch_history"},()=>syncAudit().catch(error=>{console.error("观看记录实时同步失败",error);setAuditStatus(`云端同步失败：${error.message}`,true);})).subscribe();
+  supabaseClient.channel("family-tv-watch-history-live").on("postgres_changes",{event:"*",schema:"public",table:"watch_history"},refreshAudit).subscribe(state=>{if(state==="SUBSCRIBED")refreshAudit();});
   cloudShowsReady=syncShowsFromCloud().catch(error=>{console.error("读取节目云端清单失败",error);setAdminStatus(`云端读取失败：${error.message}`,true);});
-  syncAudit().catch(error=>{console.error("读取观看记录失败",error);setAuditStatus(`观看记录暂时无法同步：${error.message}`,true);});
+  refreshAudit();
+}else{
+  setAuditStatus("云端未连接，当前记录仅保存在此设备，尚未共享。",true);
 }
 updateAdminAccess();
 
